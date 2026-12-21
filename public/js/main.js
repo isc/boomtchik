@@ -4,7 +4,7 @@
 // (render/stage.js) and voice (audio/voice.js).
 import { ELEMENTS, element } from './kit/elements.js'
 import { createNoteMap, learn, notesOf } from './kit/noteMap.js'
-import { createMidiInput } from './midi/input.js'
+import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
 import { LEVELS, MENU, isOpen } from './game/levels.js'
@@ -347,6 +347,12 @@ $('pads').addEventListener('click', (event) => {
   renderKit()
 })
 $('kit-search').addEventListener('click', connectKit)
+// The kit paired there turns up by itself, as any module plugged in later does.
+const pairBluetooth = bluetoothPairing()
+if (pairBluetooth) {
+  $('kit-pair').hidden = false
+  $('kit-pair').addEventListener('click', () => pairBluetooth())
+}
 $('kit-reset').addEventListener('click', () => {
   setLearnt({})
   renderKit()

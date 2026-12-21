@@ -29,8 +29,10 @@ TD-02K.
 No kit at hand? Tap the characters, or use the keyboard: space for the bass
 drum, `s` snare, `h` hi-hat, `t` `y` `f` the toms, `c` crash, `r` ride.
 
-Safari has no Web MIDI, so on iPhone and iPad the game only plays by touch for
-now; a native wrapper that bridges CoreMIDI is the next step.
+Safari has no Web MIDI, so in a browser on iPhone and iPad the game only plays
+by touch. The kit is heard there through a small native app that wraps the
+game and bridges CoreMIDI: [ios/](ios/README.md), to build and install
+yourself for now.
 
 ## How it is built
 
@@ -47,6 +49,7 @@ A static site with no build step: everything the browser loads is in
 | `public/js/locale/fr.js` | Every word the game shows or says |
 | `public/voice/fr/` | The voice clips, one per line |
 | `public/js/main.js` | The page: turns the rules' events into pictures and voice |
+| `ios/` | The iOS app: the game in a webview, with CoreMIDI behind Web MIDI |
 | `scripts/` | The development server, and the voice recorder |
 | `test/` | Unit tests (Vitest) |
 | `docs/` | The design document and the identity mockups |

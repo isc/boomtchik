@@ -1,0 +1,83 @@
+name: iOS
+
+# The wrapper is compiled where it changes, and nowhere else: a macOS runner
+# for every pull request on the game would be minutes spent proving nothing.
+# On pull requests only: with squash merges, main is the tree the pull request
+# already built.
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      # Asked for first: an iPad simulator boots while the app builds.
+      - name: Start an iPad simulator
+        run: |
+          UDID=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[] | .[] | select(.isAvailable and (.name | startswith("iPad")))] | .[0].udid')
+          echo "Using simulator $UDID"
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+      # Unsigned simulator build; SYMROOT pinned so later steps know the path.
+      - run: >
+          xcodebuild
+          -project Boomtchik.xcodeproj
+          -target Boomtchik
+          -sdk iphonesimulator
+          -configuration Debug
+          build
+          CODE_SIGNING_ALLOWED=NO
+          SYMROOT="$PWD/build"
+        working-directory: ios
+
+      # Smoke test: the app launches — which it refuses to without its two
+      # injected scripts — stays up, and what it shows is the game: the
+      # screenshot is kept with the run. A simulator has no MIDI device, so
+      # the bridge itself is not exercised here.
+      - name: Launch the app and check it stays alive
+        run: |
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          xcrun simctl install "$SIM_UDID" ios/build/Debug-iphonesimulator/Boomtchik.app
+          xcrun simctl launch --console-pty "$SIM_UDID" app.boomtchik.Boomtchik \
+            > app-console.log 2>&1 &
+          LAUNCH_PID=$!
+          sleep 20
+          if ! kill -0 "$LAUNCH_PID" 2>/dev/null; then
+            echo "::error::App exited within 20s of launch"
+            exit 1
+          fi
+          echo "App still running after 20s"
+      - name: Screenshot
+        run: xcrun simctl io "$SIM_UDID" screenshot screenshot.png
+      - name: Dump app console and crash reports
+        if: always()
+        run: |
+          echo '--- app console ---'
+          cat app-console.log 2>/dev/null || true
+          echo '--- crash reports ---'
+          find "$HOME/Library/Logs/DiagnosticReports" -name 'Boomtchik*' -newer ios/project.yml -print \
+            -exec cat {} \; 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-screenshot
+          path: |
+            screenshot.png
+            app-console.log
+          if-no-files-found: ignore
