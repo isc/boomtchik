@@ -47,24 +47,46 @@ jobs:
         working-directory: ios
 
       # Smoke test: the app launches — which it refuses to without its two
-      # injected scripts — stays up, and what it shows is the game: the
-      # screenshot is kept with the run. A simulator has no MIDI device, so
-      # the bridge itself is not exercised here.
-      - name: Launch the app and check it stays alive
+      # injected scripts — stays up, and shows the game: a screen still flat
+      # after a minute and a half is a page that never drew. The screenshot is
+      # kept with the run. A simulator has no MIDI device, so the bridge
+      # itself is not exercised here.
+      - name: Launch the app and wait for the game on screen
         run: |
+          python3 -m venv .imgcheck
+          .imgcheck/bin/pip install --quiet pillow
+          # Below the status bar, a page that drew has far more than the one
+          # colour of the launch screen.
+          cat > drawn.py <<'EOF'
+          from PIL import Image
+          im = Image.open('screenshot.png').convert('L')
+          w, h = im.size
+          levels = len(set(im.crop((0, h // 10, w, h - h // 10)).getdata()))
+          print(f'{levels} grey levels')
+          raise SystemExit(0 if levels >= 20 else 1)
+          EOF
           xcrun simctl bootstatus "$SIM_UDID" -b
           xcrun simctl install "$SIM_UDID" ios/build/Debug-iphonesimulator/Boomtchik.app
           xcrun simctl launch --console-pty "$SIM_UDID" app.boomtchik.Boomtchik \
             > app-console.log 2>&1 &
           LAUNCH_PID=$!
-          sleep 20
-          if ! kill -0 "$LAUNCH_PID" 2>/dev/null; then
-            echo "::error::App exited within 20s of launch"
-            exit 1
-          fi
-          echo "App still running after 20s"
-      - name: Screenshot
-        run: xcrun simctl io "$SIM_UDID" screenshot screenshot.png
+          for attempt in $(seq 1 18); do
+            sleep 5
+            if ! kill -0 "$LAUNCH_PID" 2>/dev/null; then
+              echo "::error::The app exited after launch"
+              exit 1
+            fi
+            xcrun simctl io "$SIM_UDID" screenshot screenshot.png
+            if .imgcheck/bin/python drawn.py; then exit 0; fi
+          done
+          echo "::error::The game is not on screen 90 s after launch"
+          exit 1
+      - name: What the app and its webview logged
+        if: failure()
+        run: >
+          xcrun simctl spawn "$SIM_UDID" log show --last 3m --style compact
+          --predicate 'process == "Boomtchik" OR process BEGINSWITH "com.apple.WebKit"'
+          | tail -300
       - name: Dump app console and crash reports
         if: always()
         run: |
