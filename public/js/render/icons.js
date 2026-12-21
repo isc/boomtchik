@@ -1,0 +1,13 @@
+// The few pictograms the buttons carry, drawn in the same hand as the rest.
+const icon = (paths) =>
+  `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
+
+export const ICONS = {
+  home: icon('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>'),
+  speaker: icon('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/>'),
+  gear: icon('<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'),
+  again: icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.5-5.6"/><path d="M4 4.5v4.5h4.5"/>'),
+  next: icon('<path d="M5 12h13M12.5 6l6 6-6 6"/>'),
+  lock: icon('<rect x="5.5" y="11" width="13" height="9" rx="2.5" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'),
+  close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
+}

@@ -1,0 +1,17 @@
+{
+  "name": "boomtchik",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Learn the electronic drum kit by playing: a game for young beginners.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "voice": "node scripts/generate-voice.mjs"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.16"
+  }
+}

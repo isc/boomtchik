@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.playwright-cli/
+.playwright-mcp/
+CLAUDE.local.md
+.claude/scheduled_tasks.lock
+tmp/

@@ -1,0 +1,74 @@
+# Boomtchik
+
+Learn the electronic drum kit by playing. A game for young beginners, where
+every element of the kit is a character named after the sound it makes: Boom
+the bass drum, Tak the snare, Tchik the hi-hat. The kit answers: hit a pad and
+its character jumps and says who it is.
+
+**Status: a first playable prototype.** World 1, "Qui est qui ?", teaches the
+names of the eight elements: free play, meeting the band three at a time, then
+"Tape sur…" where the voice names an element and the child finds it. Timing,
+the drum staff and songs come next; the whole plan is in
+[docs/conception.md](docs/conception.md) (in French, like the game).
+
+## Playing
+
+Play it at <https://isc.github.io/boomtchik/>, or run it yourself:
+
+```bash
+npm install
+npm start
+```
+
+Then open <http://localhost:4780>. Either way, use Chrome or Edge, with a drum
+module plugged in over USB or paired over Bluetooth MIDI. Any kit that sends
+General MIDI drum notes works; a pad that wakes the wrong character can be
+taught in the settings (the gear on the menu). The reference kit is a Roland
+TD-02K.
+
+No kit at hand? Tap the characters, or use the keyboard: space for the bass
+drum, `s` snare, `h` hi-hat, `t` `y` `f` the toms, `c` crash, `r` ride.
+
+Safari has no Web MIDI, so on iPhone and iPad the game only plays by touch for
+now; a native wrapper that bridges CoreMIDI is the next step.
+
+## How it is built
+
+A static site with no build step: everything the browser loads is in
+`public/`, as ES modules.
+
+| Path | What |
+|---|---|
+| `public/js/kit/` | The elements of a kit, and which MIDI note is which element |
+| `public/js/midi/` | Web MIDI input, and the parsing of a drum module's messages |
+| `public/js/game/` | The rules of each challenge, as pure functions: a hit in, events out |
+| `public/js/render/` | The characters and the stage, in SVG |
+| `public/js/audio/` | The voice, and a small synthesised kit for playing without one |
+| `public/js/locale/fr.js` | Every word the game shows or says |
+| `public/voice/fr/` | The voice clips, one per line |
+| `public/js/main.js` | The page: turns the rules' events into pictures and voice |
+| `scripts/` | The development server, and the voice recorder |
+| `test/` | Unit tests (Vitest) |
+| `docs/` | The design document and the identity mockups |
+
+Nothing leaves the device: progress is kept in `localStorage`, and there is no
+account and no analytics.
+
+## Tests
+
+```bash
+npm test
+```
+
+## The voice
+
+The lines are in `public/js/locale/fr.js`; `npm run voice` records the missing
+clips through Mistral's Voxtral API (it needs `MISTRAL_API_KEY`), checking each
+take by transcribing it back. The clips are committed: playing needs no key.
+
+## License
+
+Code under [MIT](LICENSE). Characters, drawings, voice clips, levels and
+documents under [CC BY-SA 4.0](LICENSE-CONTENT.md). The name "Boomtchik" and
+the characters as a brand are not licensed: a fork ships under another name.
+The Fredoka font is under the SIL Open Font License (`public/fonts/OFL.txt`).

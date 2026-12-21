@@ -1,0 +1,88 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # For the last step, which asks Pages for a build again if none went live.
+  pages: write
+
+# One writer to gh-pages at a time. `queue: max`: without it GitHub keeps one
+# run waiting per group and cancels it, silently, when another arrives.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+  queue: max
+
+env:
+  SITE: https://isc.github.io/boomtchik
+  # peaceiris/actions-gh-pages@v4 still declares Node.js 20.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # The head of main when the run starts, not the commit of its event: a
+      # re-run of an old deploy, or a queue let out of order, cannot put an
+      # older version back online.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Commit to publish
+        run: echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # Nothing is built: public/ is the site. What does not pass its tests
+      # does not go online.
+      - run: npm ci
+      - run: npm test
+
+      # The commit published, read back by the last step.
+      - name: Write deployment marker
+        run: echo "$DEPLOY_SHA" > public/.deploy-sha
+
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          commit_message: 'deploy: main @ ${{ env.DEPLOY_SHA }}'
+
+      # The push does not put the site online: pages-build-deployment does
+      # (GitHub's own), and it can fail on its own, leaving the site on the old
+      # build behind a green deploy. So wait for the site to serve this commit,
+      # ask Pages for a build once more if it does not, then fail: a green
+      # deploy means online. Every curl is bounded, since a hung one would hold
+      # up the whole queue.
+      - name: Wait for the site to serve this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          wait_live() {
+            for i in $(seq 1 120); do
+              actual=$(curl -fsSL --max-time 10 "$SITE/.deploy-sha" 2>/dev/null | tr -d '[:space:]' || true)
+              if [ "$actual" = "$DEPLOY_SHA" ]; then
+                echo "Live with $DEPLOY_SHA after ${i}×5s"
+                return 0
+              fi
+              echo "Attempt $i/120: got '$actual', want '$DEPLOY_SHA'"
+              sleep 5
+            done
+            return 1
+          }
+          wait_live && exit 0
+          echo "::warning::$SITE does not serve $DEPLOY_SHA after 10 min: asking Pages for a build again"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || true
+          wait_live && exit 0
+          echo "::error::$SITE still does not serve $DEPLOY_SHA: see the pages-build-deployment runs"
+          exit 1
