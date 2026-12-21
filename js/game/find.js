@@ -1,0 +1,70 @@
+// "Tape sur…": the voice names an element, the child finds it on the kit.
+//
+// Pure: a state and a hit in, the next state and what happened out, as events
+// the page turns into pictures and voice.
+//
+//   ask      the next element to find (`target`)
+//   correct  the target was hit; `firstTry` when nothing else was hit before
+//   wrong    another element was hit (`element`), which will name itself;
+//            `hinted` once the target is being pointed out
+//   asleep   an element not met yet was hit (`element`): it has nothing to say
+//   hint     enough misses that the target is now shown
+//   done     the last one was found: `stars`, `firstTries` out of `questions`
+import { starsFor } from './stars.js'
+
+// Misses on one question before the target is pointed out.
+export const HINT_AFTER = 2
+
+// Every element comes up before any comes back, and never twice in a row: a
+// child who has just found the snare is not asked for it again at once.
+export function drawTargets(elements, questions, random = Math.random) {
+  const targets = []
+  while (targets.length < questions) {
+    const bag = shuffle(elements, random)
+    if (bag.length > 1 && bag[0] === targets.at(-1)) bag.push(bag.shift())
+    targets.push(...bag)
+  }
+  return targets.slice(0, questions)
+}
+
+function shuffle(list, random) {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+export function create({ elements, questions, random }) {
+  const targets = drawTargets(elements, questions, random)
+  const state = { elements, targets, index: 0, tries: 0, firstTries: 0 }
+  return { state, events: [{ type: 'ask', target: targets[0] }] }
+}
+
+// `target` is null once the challenge is over.
+export const progress = (state) => ({ index: state.index, total: state.targets.length, target: state.targets[state.index] ?? null })
+
+// Everyone the questions are drawn from, and no one else.
+export const awake = (state) => state.elements
+
+export function hit(state, element) {
+  const { target } = progress(state)
+  if (target === null) return { state, events: [] }
+
+  if (element !== target) {
+    const tries = state.tries + 1
+    const events = [state.elements.includes(element) ? { type: 'wrong', element, hinted: tries >= HINT_AFTER } : { type: 'asleep', element }]
+    if (tries === HINT_AFTER) events.push({ type: 'hint', target })
+    return { state: { ...state, tries }, events }
+  }
+
+  const firstTry = state.tries === 0
+  const next = { ...state, index: state.index + 1, firstTries: state.firstTries + (firstTry ? 1 : 0), tries: 0 }
+  const upcoming = progress(next)
+  const after =
+    upcoming.target === null
+      ? { type: 'done', stars: starsFor(next.firstTries / upcoming.total), firstTries: next.firstTries, questions: upcoming.total }
+      : { type: 'ask', target: upcoming.target }
+  return { state: next, events: [{ type: 'correct', element, firstTry }, after] }
+}
