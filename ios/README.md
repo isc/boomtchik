@@ -135,7 +135,41 @@ selected instead of Xcode: prefix the command with
 A simulator has no MIDI device: it shows that the app builds, launches and
 loads the game, nothing about the kit.
 
-## Installing on an iPad
+## Installing with TestFlight
+
+No cable, no Mac, no Developer Mode: the `TestFlight` workflow archives, signs
+and uploads the app, and the iPad installs it from Apple's TestFlight app. It
+runs by hand (*Actions → TestFlight → Run workflow*, once it is on `main`), and
+is only needed when `ios/` changes or a build nears its end: the game itself is
+loaded from the site.
+
+**Once, to set it up** (a paid Apple Developer membership is needed):
+
+1. Register the bundle identifier `app.boomtchik.Boomtchik` (*Certificates,
+   Identifiers & Profiles*, or the API).
+2. Create the app in App Store Connect (*Apps → +*) with that identifier.
+   Apple's API cannot do this one. The name has to be free on the App Store.
+3. Give the repository three secrets: `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`
+   and `APPSTORE_PRIVATE_KEY` (the whole `.p8`), from an App Store Connect API
+   key with the **Admin** role — a lesser one cannot sign in the cloud. The key
+   is the team's: the one that ships another app does for this one.
+4. After the first upload, add the testers in the app's *TestFlight* tab. An
+   **internal** tester is a user of the App Store Connect account and gets each
+   build as soon as Apple has processed it; anyone else is **external**, and
+   waits for a beta review.
+
+**A build stops opening 90 days after its upload.** Run the workflow again
+before that, with nothing changed; installed over the old one, the new build
+keeps the progress.
+
+`PrivacyInfo.xcprivacy` is there for the upload: App Store Connect refuses an
+app that reads the system's boot clock, as `MIDIBridge` does to date a hit,
+without a declared reason.
+
+**Not tried yet**: the workflow is Arabesque's, trimmed, and its first run for
+Boomtchik is still to come.
+
+## Installing by cable
 
 1. **Signing.** The team in `project.yml` (`DEVELOPMENT_TEAM`) is the
    author's; a fork puts its own. With a paid Apple Developer membership an
@@ -214,6 +248,4 @@ drop the alpha channel (`convert icon.png -alpha off`).
 
 ## Later
 
-- **TestFlight**, to install without a cable and on a second family's iPad:
-  Arabesque's `ios/README.md` has the whole path, workflow included.
 - **Offline launches**, with the service worker (see above).
