@@ -56,6 +56,12 @@ MISTRAL_API_KEY=$(tr -d '[:space:]' < ~/.mistral/api-key) npm run voice find-kic
   the crash was « Pschh », which it skipped, and became « Pschitt ».
 - The recorder transcribes each take back and records again one whose opening
   was swallowed. It cannot judge a nickname: listen to a new clip.
+- **Nor can it judge an accent**: it writes « Tape » whether the word was said
+  in French or in English, and the synthesiser drifts to English on some takes.
+  A phoneme recogniser does tell them apart
+  (`facebook/wav2vec2-lv-60-espeak-cv-ft`: /tap/ against /teɪp/). A word that
+  drifts gets a spelling of its own in `say`: « Tapp », « la raïde » — the ride
+  is said the English way, the crash the French way.
 - Clips are committed, and `test/voice.test.js` fails on a line without a clip
   or a clip without a line.
 

@@ -24,8 +24,11 @@ export const NAMES = {
 }
 
 // What the synthesiser reads right where the spelling above misleads it.
-const SPOKEN_NAMES = { tom1: 'le tom un', tom2: 'le tom deux' }
+// The ride keeps its English name, as French drummers say it.
+const SPOKEN_NAMES = { tom1: 'le tom un', tom2: 'le tom deux', ride: 'la raïde' }
 const SPOKEN_NICKS = { kick: 'Boum' }
+// Opening a sentence, « Tape » was at times read as the English word.
+const sayTape = (text) => text.replace(/^Tape\b/, 'Tapp')
 
 // The words the page writes itself; those that never change are in index.html.
 export const UI = {
@@ -59,11 +62,11 @@ export const levelTitle = (level) =>
 const spokenNick = (e) => SPOKEN_NICKS[e.id] ?? e.nick
 const spokenName = (e) => SPOKEN_NAMES[e.id] ?? NAMES[e.id]
 
-// A line whose text and spoken form differ only by how an element is named.
-const about = (e, mood, write) => ({ text: write(e.nick, NAMES[e.id]), say: write(spokenNick(e), spokenName(e)), mood })
+// A line whose text and spoken form differ only by how those words are spelt.
+const about = (e, mood, write) => ({ text: write(e.nick, NAMES[e.id]), say: sayTape(write(spokenNick(e), spokenName(e))), mood })
 
 export const LINES = {
-  welcome: { text: 'Tape partout pour réveiller la bande !', mood: 'happy' },
+  welcome: { text: 'Tape partout pour réveiller la bande !', say: 'Tapp partout pour réveiller la bande !', mood: 'happy' },
   hint: { text: 'Regarde bien, c’est celui qui saute !', mood: 'happy' },
   'praise-1': { text: 'Bravo !', mood: 'excited' },
   'praise-2': { text: 'Super !', mood: 'excited' },
