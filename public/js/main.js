@@ -76,6 +76,12 @@ function hit(id) {
   if (game.locked) return
   const { state, events } = game.challenge.hit(game.state, id)
   game.state = state
+  // Kept at once: the child may leave before the last cheer is over.
+  const done = events.find((event) => event.type === 'done')
+  if (done) {
+    progress = withStars(progress, game.level.id, done.stars)
+    saveProgress(progress)
+  }
   play(events)
 }
 
@@ -133,7 +139,8 @@ addEventListener('keydown', (event) => {
 
 // What each event of the rules looks and sounds like. A handler that returns
 // a promise holds the events after it: a cheer is heard out before the next
-// question is asked.
+// question is asked. The child can leave during any wait: a handler that goes on
+// after one checks that its game is still the one being played.
 const SHOW = {
   // meet
   present({ target, of }) {
@@ -149,10 +156,12 @@ const SHOW = {
     playChime(count)
   },
   async met({ element: id }) {
+    const current = game
     stage.cheer(id)
     await pause(650)
+    if (game !== current) return
     await speakThrough(pick(PRAISES))
-    stage.reset()
+    if (game === current) stage.reset()
   },
   // find
   ask({ target }) {
@@ -176,8 +185,9 @@ const SHOW = {
   },
   asleep: ({ element: id }) => stage.refuse(id),
   async done({ stars: won }) {
+    const current = game
     await pause(400)
-    finish(won)
+    if (game === current) showResult(won)
   },
 }
 
@@ -214,9 +224,7 @@ function start(level) {
   play(created.events)
 }
 
-function finish(won) {
-  progress = withStars(progress, game.level.id, won)
-  saveProgress(progress)
+function showResult(won) {
   stage.reset()
   renderDots()
   $('result-stars').innerHTML = stars(won, 84)
