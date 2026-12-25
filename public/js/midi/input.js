@@ -9,6 +9,9 @@ import { parseMidi } from './parse.js'
 
 export function createMidiInput({ onEvent, onChange }) {
   let access = null
+  // The request under way: a second one would bring inputs of its own, and
+  // every hit would be heard twice.
+  let asking = null
 
   const names = () =>
     access ? [...access.inputs.values()].filter((input) => input.state !== 'disconnected').map((input) => input.name || 'MIDI') : []
@@ -28,9 +31,12 @@ export function createMidiInput({ onEvent, onChange }) {
     if (!navigator.requestMIDIAccess) return 'unsupported'
     if (!access) {
       try {
-        access = await navigator.requestMIDIAccess()
+        asking ??= navigator.requestMIDIAccess()
+        access = await asking
       } catch {
         return 'refused'
+      } finally {
+        asking = null
       }
       access.onstatechange = bind
     }
