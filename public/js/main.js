@@ -112,10 +112,13 @@ function onMidi(event, at) {
   if (!id) return
   const heard = { element: id, at }
   const echo = isCrosstalk(kit.lastHit, heard)
-  if (!echo) kit.lastHit = heard
-  // Free play shows every pad that moved; a challenge judges only the one struck.
-  if (echo && game?.challenge) return
-  hit(id)
+  if (!echo) {
+    kit.lastHit = heard
+    return hit(id)
+  }
+  // Free play shows every pad that moved, but only the one struck says its
+  // name; a challenge judges only that one.
+  if (game && !game.challenge) stage.react(id)
 }
 
 addEventListener('keydown', (event) => {
