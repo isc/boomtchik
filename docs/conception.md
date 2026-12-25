@@ -327,7 +327,9 @@ référence, et l'apprentissage du monde 0 pour tout le reste. Un kit à qui il 
   Playwright et un faux kit MIDI). Pas de Ruby, contrairement à Arabesque : une seule
   pile à installer pour qui veut contribuer.
 - **iPhone et iPad :** Safari n'a pas Web MIDI. Une appli iOS enveloppe le site, comme
-  pour Arabesque (WKWebView + pont CoreMIDI), reprise presque telle quelle.
+  pour Arabesque (WKWebView + pont CoreMIDI), reprise presque telle quelle. Elle charge
+  le site en ligne plutôt que d'en embarquer une copie : chaque nouveauté du jeu arrive
+  sur l'iPad au lancement suivant, sans repasser par Xcode (`ios/README.md`).
 - **Android et ordinateur :** le site dans Chrome, installable (PWA), Web MIDI natif.
 
 ```

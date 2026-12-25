@@ -7,6 +7,11 @@
 // with (the clock of performance.now()).
 import { parseMidi } from './parse.js'
 
+// Inside the iOS app (ios/), a Bluetooth kit is paired from a system sheet
+// that only the app can open: the function that opens it, or null anywhere
+// else — where pairing is the browser's or the system's business.
+export const bluetoothPairing = () => globalThis.__boomtchikMIDI?.pairBluetooth ?? null
+
 export function createMidiInput({ onEvent, onChange }) {
   let access = null
   // The request under way: a second one would bring inputs of its own, and

@@ -30,6 +30,11 @@ before adding a world or changing how the game speaks to the child.
   owns no rule: if a branch there decides who is right, it belongs in `game/`.
 - **The stage only draws** (`render/stage.js`): the page tells it what
   happened.
+- **The iOS app (`ios/`) loads the site**, and stands in for the two things
+  WebKit lacks with injected scripts — Web MIDI, the wake lock — tested in
+  `test/` like any rule. The game knows one thing about it, `bluetoothPairing`
+  in `midi/input.js`; anything else it needs there is a web standard to
+  emulate in a shim, not a branch in the game. `ios/README.md` has the rest.
 
 ## The elements' code is fixed
 
