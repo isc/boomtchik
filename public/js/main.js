@@ -58,8 +58,9 @@ function speak(key) {
 }
 
 // A line the game waits for, but never for long: with no sound at all (clip
-// missing, audio refused) it still takes a beat.
-const speakThrough = (key) => Promise.all([speak(key), pause(600)])
+// missing, audio refused) it still takes a beat, and a clip that never ends
+// (audio suspended by the system, network stalled) does not hold the game.
+const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(3000)]), pause(600)])
 
 function instruct(key) {
   game.instruction = key
