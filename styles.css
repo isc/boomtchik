@@ -43,7 +43,10 @@ body {
   touch-action: manipulation;
 }
 
+/* iOS pads a button by 1em on each side: enough to push the icon of a round one
+   off its centre. */
 button {
+  padding: 0;
   font: inherit;
   color: inherit;
   cursor: pointer;
