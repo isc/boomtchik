@@ -12,6 +12,7 @@
 
 :root {
   --ink: #33241a;
+  /* Also: theme-color in index.html, and the Paper colour of the iOS app (ios/). */
   --paper: #fff3d9;
   --floor: #fbe2a9;
   --card: #fffbf0;
