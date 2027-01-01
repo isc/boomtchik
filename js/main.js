@@ -41,6 +41,7 @@ let game = null
 // `lastHit`: the last hit the kit sent that was not crosstalk.
 const kit = { status: 'idle', names: [], lastNote: null, lastHit: null, learning: null }
 
+const pairBluetooth = bluetoothPairing()
 const midi = createMidiInput({
   onEvent: onMidi,
   onChange(names) {
@@ -329,7 +330,9 @@ function renderKitStatus() {
         ? UI.kit.unsupported
         : kit.status === 'refused'
           ? UI.kit.refused
-          : UI.kit.none
+          : pairBluetooth
+            ? UI.kit.noneToPair
+            : UI.kit.none
   const heard = kit.lastNote === null ? '' : noteMap.get(kit.lastNote)
   const last =
     kit.lastNote === null
@@ -359,10 +362,11 @@ $('pads').addEventListener('click', (event) => {
   renderKit()
 })
 $('kit-search').addEventListener('click', connectKit)
-// The kit paired there turns up by itself, as any module plugged in later does.
-const pairBluetooth = bluetoothPairing()
+// Where the app pairs the kit, there is nothing to search for: MIDI is never
+// refused, and a kit turns up by itself, paired or plugged in.
 if (pairBluetooth) {
-  $('kit-pair').hidden = false
+  $('kit-search').hidden = true
+  $('kit-bluetooth').hidden = false
   $('kit-pair').addEventListener('click', () => pairBluetooth())
 }
 $('kit-reset').addEventListener('click', () => {

@@ -42,6 +42,7 @@ export const UI = {
   },
   kit: {
     none: 'Aucune batterie détectée. Branche-la en USB ou en Bluetooth, puis touche « Chercher ».',
+    noneToPair: 'Aucune batterie détectée. Branche-la en USB, ou appaire-la en Bluetooth ci-dessous.',
     unsupported: 'Ce navigateur ne connaît pas le MIDI. Sur ordinateur ou Android, ouvre Boomtchik dans Chrome ; en attendant, on joue en touchant l’écran.',
     refused: 'Le navigateur a refusé l’accès au MIDI. Autorise-le pour ce site, puis touche « Chercher ».',
     connected: 'Batterie branchée :',

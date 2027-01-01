@@ -53,6 +53,10 @@ button {
   display: none !important;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .app {
   height: 100%;
   display: flex;
