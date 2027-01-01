@@ -1,0 +1,90 @@
+name: TestFlight
+
+# By hand: an upload uses up a build number and lands on testers' devices. It
+# is only needed when ios/ changes, or before the last build turns 90 days old
+# — the game itself is loaded from the site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One build at a time: each revokes the certificates the others made, one
+# still signing included.
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+  queue: max
+
+env:
+  APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+  APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+
+jobs:
+  upload:
+    # Apple takes nothing built with an SDK older than iOS 26's.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      # altool looks the key up by its ID in this directory; xcodebuild is
+      # given the same file by path.
+      - name: Install the App Store Connect key
+        env:
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          for name in APPSTORE_KEY_ID APPSTORE_ISSUER_ID APPSTORE_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret $name: see ios/README.md"
+              exit 1
+            fi
+          done
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_$APPSTORE_KEY_ID.p8"
+          mkdir -p "$(dirname "$key")"
+          (umask 077 && printf '%s' "$APPSTORE_PRIVATE_KEY" > "$key")
+          echo "KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      - name: Revoke the certificates earlier builds left
+        env:
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: node scripts/appstore/revoke-ci-certificates.mjs
+
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+
+      # -allowProvisioningUpdates has Apple make the certificate and the
+      # profile through the key: no .p12 to keep. The build number must be new
+      # at every upload, which the run's number is.
+      - name: Archive
+        working-directory: ios
+        run: >
+          xcodebuild archive
+          -project Boomtchik.xcodeproj
+          -scheme Boomtchik
+          -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath build/Boomtchik.xcarchive
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$KEY_PATH"
+          -authenticationKeyID "$APPSTORE_KEY_ID"
+          -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+          CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      - name: Export the .ipa
+        working-directory: ios
+        run: >
+          xcodebuild -exportArchive
+          -archivePath build/Boomtchik.xcarchive
+          -exportOptionsPlist ExportOptions.plist
+          -exportPath build/export
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$KEY_PATH"
+          -authenticationKeyID "$APPSTORE_KEY_ID"
+          -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+
+      - name: Upload to TestFlight
+        working-directory: ios
+        run: >
+          xcrun altool --upload-app -f build/export/Boomtchik.ipa -t ios
+          --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"

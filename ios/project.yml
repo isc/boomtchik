@@ -1,0 +1,73 @@
+# XcodeGen spec — run `xcodegen generate` in this directory to produce
+# Boomtchik.xcodeproj (not committed, see .gitignore).
+name: Boomtchik
+options:
+  bundleIdPrefix: app.boomtchik
+  deploymentTarget:
+    iOS: '15.0'
+targets:
+  Boomtchik:
+    type: application
+    platform: iOS
+    sources:
+      - path: Boomtchik
+        excludes:
+          - Resources
+      # The injected scripts: files to carry, not JavaScript to compile.
+      - path: Boomtchik/Resources
+        buildPhase: resources
+    info:
+      path: Boomtchik/Info.plist
+      properties:
+        CFBundleDisplayName: Boomtchik
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Declares that the app uses no encryption beyond the exempt kind (it
+        # only talks HTTPS). Without it App Store Connect asks on every upload.
+        ITSAppUsesNonExemptEncryption: false
+        # The game has one theme, a light one, on its paper: the launch
+        # screen, the shell and the system sheets wear it whatever the
+        # device's setting.
+        UIUserInterfaceStyle: Light
+        UILaunchScreen:
+          UIColorName: Paper
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: Boomtchik.SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Shown by iOS the first time the pairing sheet opens. In French, like
+        # the game, and to the grown-up who is doing the pairing.
+        NSBluetoothAlwaysUsageDescription: >-
+          Boomtchik se connecte à la batterie en Bluetooth pour entendre les
+          coups joués.
+        # Dev convenience: allows pointing BoomtchikWebAppURL at a local
+        # (non-HTTPS) instance of the game, e.g. http://mac.local:4780
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: >-
+          Accès au réseau local uniquement pour le développement, quand l'app
+          charge une instance locale de Boomtchik.
+        # URL loaded by the WKWebView (see README, "Where the game comes from")
+        BoomtchikWebAppURL: https://isc.github.io/boomtchik/
+    # `xcodebuild` builds and archives schemes; commit one rather than leave it
+    # to Xcode's autocreation.
+    scheme: {}
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: 1,2
+        # Not a secret: a Team ID is readable from any distributed app bundle.
+        # Committing it means `xcodegen generate` stops wiping the team chosen
+        # in Xcode, which it otherwise does on every regeneration. A fork sets
+        # its own.
+        DEVELOPMENT_TEAM: HGPUW9Q6BQ
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: '0.1'
+        CURRENT_PROJECT_VERSION: '1'
+        SUPPORTS_MACCATALYST: false
