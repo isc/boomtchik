@@ -74,7 +74,7 @@ kit ──CoreMIDI──▶ MIDIBridge.swift ──evaluateJavaScript──▶ w
 - The shim exposes the pairing as `window.__boomtchikMIDI.pairBluetooth()`,
   and its presence is the one thing the game knows about the app
   (`bluetoothPairing` in `public/js/midi/input.js`): it shows « Appairer en
-  Bluetooth » in the settings. The user agent could not say — an iPad claims
+  Bluetooth » in the settings, in place of « Chercher ». The user agent could not say — an iPad claims
   to be a Macintosh.
 
 ### When a hit happened
@@ -196,9 +196,10 @@ xcrun devicectl device install app --device <name or identifier, from `xcrun dev
 - **USB**: plug the module into the iPad. It is picked up by itself, also when
   plugged in after launch.
 - **Bluetooth** (the Boss BT-DUAL on a Roland module): in the game, the gear,
-  then « Appairer en Bluetooth », and choose the adapter in the system sheet.
-  The sheet closes by itself the moment the kit turns up as a MIDI source;
-  the app remembers the pairing.
+  then « Appairer en Bluetooth », and choose « TD-02 MIDI » in the system sheet.
+  The adapter is only listed in pairing mode: hold its button until the light
+  blinks fast. The sheet closes by itself the moment the kit turns up as a MIDI
+  source; the app remembers the pairing.
 - **The app's sound into the module** is another link: Bluetooth *audio*,
   paired in iOS Settings like headphones. The pairing sheet above is for MIDI
   alone.
