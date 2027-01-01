@@ -23,7 +23,12 @@ const TYPES = {
 }
 
 createServer(async (request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+  let path
+  try {
+    path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+  } catch {
+    return response.writeHead(400).end('Bad request')
+  }
   const file = normalize(join(ROOT, path.endsWith('/') ? `${path}index.html` : path))
   if (!file.startsWith(ROOT + sep)) return response.writeHead(403).end()
   try {

@@ -48,6 +48,7 @@ describe('opensRight', () => {
   it('accepts a take that starts on the line’s first word, whatever follows', () => {
     expect(opensRight('Tape sur Tom, le tom un !', 'Tape sur Tome, le tome 1.')).toBe(true)
     expect(opensRight('Génial !', 'génial')).toBe(true)
+    expect(opensRight('Tape sur Tak !', 'Tap sur Tac.')).toBe(true)
   })
 
   it('refuses a take whose opening was swallowed', () => {

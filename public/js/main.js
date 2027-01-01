@@ -58,8 +58,9 @@ function speak(key) {
 }
 
 // A line the game waits for, but never for long: with no sound at all (clip
-// missing, audio refused) it still takes a beat.
-const speakThrough = (key) => Promise.all([speak(key), pause(600)])
+// missing, audio refused) it still takes a beat, and a clip that never ends
+// (audio suspended by the system, network stalled) does not hold the game.
+const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(3000)]), pause(600)])
 
 function instruct(key) {
   game.instruction = key
@@ -75,6 +76,12 @@ function hit(id) {
   if (game.locked) return
   const { state, events } = game.challenge.hit(game.state, id)
   game.state = state
+  // Kept at once: the child may leave before the last cheer is over.
+  const done = events.find((event) => event.type === 'done')
+  if (done) {
+    progress = withStars(progress, game.level.id, done.stars)
+    saveProgress(progress)
+  }
   play(events)
 }
 
@@ -111,10 +118,13 @@ function onMidi(event, at) {
   if (!id) return
   const heard = { element: id, at }
   const echo = isCrosstalk(kit.lastHit, heard)
-  if (!echo) kit.lastHit = heard
-  // Free play shows every pad that moved; a challenge judges only the one struck.
-  if (echo && game?.challenge) return
-  hit(id)
+  if (!echo) {
+    kit.lastHit = heard
+    return hit(id)
+  }
+  // Free play shows every pad that moved, but only the one struck says its
+  // name; a challenge judges only that one.
+  if (game && !game.challenge) stage.react(id)
 }
 
 addEventListener('keydown', (event) => {
@@ -129,7 +139,8 @@ addEventListener('keydown', (event) => {
 
 // What each event of the rules looks and sounds like. A handler that returns
 // a promise holds the events after it: a cheer is heard out before the next
-// question is asked.
+// question is asked. The child can leave during any wait: a handler that goes on
+// after one checks that its game is still the one being played.
 const SHOW = {
   // meet
   present({ target, of }) {
@@ -145,10 +156,12 @@ const SHOW = {
     playChime(count)
   },
   async met({ element: id }) {
+    const current = game
     stage.cheer(id)
     await pause(650)
+    if (game !== current) return
     await speakThrough(pick(PRAISES))
-    stage.reset()
+    if (game === current) stage.reset()
   },
   // find
   ask({ target }) {
@@ -172,8 +185,9 @@ const SHOW = {
   },
   asleep: ({ element: id }) => stage.refuse(id),
   async done({ stars: won }) {
+    const current = game
     await pause(400)
-    finish(won)
+    if (game === current) showResult(won)
   },
 }
 
@@ -210,9 +224,7 @@ function start(level) {
   play(created.events)
 }
 
-function finish(won) {
-  progress = withStars(progress, game.level.id, won)
-  saveProgress(progress)
+function showResult(won) {
   stage.reset()
   renderDots()
   $('result-stars').innerHTML = stars(won, 84)

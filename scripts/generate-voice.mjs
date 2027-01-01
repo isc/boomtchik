@@ -13,8 +13,9 @@
 // every take is transcribed back and kept only if it opens on the line's first
 // word; failing that it is recorded again, up to MAX_TAKES times. `--review`
 // puts the clips already on disk through the same check and records again
-// those that fail it. The nicknames are not checked: no transcriber spells
-// « Tchik » twice the same way.
+// those that fail it. Neither the nicknames nor the accent are checked: no
+// transcriber spells « Tchik » twice the same way, and « Tape » is written the
+// same whether it was said in French or in English.
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -69,14 +70,15 @@ async function transcribe(audio, key) {
 
 // Letters only, unaccented: « Génial ! » and "genial" are the same opening.
 const plain = (text) => text.normalize('NFD').replace(/[^a-zA-Z ]/g, '').toLowerCase().trim()
-export const opensRight = (line, heard) => plain(heard).startsWith(plain(line).split(' ')[0])
+// Nor does a mute e make a difference: « Tape » is often heard as « Tap ».
+export const opensRight = (line, heard) => plain(heard).startsWith(plain(line).split(' ')[0].replace(/e$/, ''))
 
 // A take that opens on the right word, or after MAX_TAKES the last one made.
-async function record(text, voiceId, key) {
+async function record(line, key) {
   for (let take = 1; ; take++) {
-    const audio = await speak(text, voiceId, key)
+    const audio = await speak(line.say ?? line.text, VOICES[line.mood], key)
     const heard = await transcribe(audio, key)
-    if (opensRight(text, heard)) return audio
+    if (opensRight(line.text, heard)) return audio
     process.stdout.write(`(heard « ${heard.trim()} ») `)
     if (take === MAX_TAKES) {
       process.stdout.write('kept anyway: LISTEN TO IT ')
@@ -98,12 +100,11 @@ async function main() {
   let recorded = 0
   for (const [name, line] of Object.entries(LINES)) {
     const file = join(OUT, `${name}.mp3`)
-    const text = line.say ?? line.text
     if (existsSync(file) && !again.has(name)) {
-      if (!review || opensRight(text, await transcribe(await readFile(file), key))) continue
+      if (!review || opensRight(line.text, await transcribe(await readFile(file), key))) continue
     }
-    process.stdout.write(`${name}: ${text} `)
-    await writeFile(file, await record(text, VOICES[line.mood], key))
+    process.stdout.write(`${name}: ${line.say ?? line.text} `)
+    await writeFile(file, await record(line, key))
     console.log('✓')
     recorded++
     await sleep(250)
