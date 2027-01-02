@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { create as createFind, hit as findHit, progress, drawTargets, HINT_AFTER } from '../public/js/game/find.js'
+import { create as createFind, hit as findHit, progress, drawTargets, HINT_AFTER, BOUNCE_MS } from '../public/js/game/find.js'
 
 // A deterministic stand-in for Math.random.
 function seeded(seed = 1) {
@@ -59,6 +59,16 @@ describe('find', () => {
     ])
     ;({ state, events } = play(state, target))
     expect(events[0]).toEqual({ type: 'correct', element: target, firstTry: false })
+  })
+
+  it('does not take a stick that bounces for a second try, but does another element or a later hit', () => {
+    const { state } = createFind({ elements: TRIO, questions: 3, random: seeded() })
+    const [other, another] = TRIO.filter((e) => e !== findTarget(state))
+    const missed = findHit(state, other, 90, 1000).state
+    expect(findHit(missed, other, 40, 1000 + BOUNCE_MS - 1)).toEqual({ state: missed, events: [] })
+    for (const [element, at] of [[another, 1010], [other, 1000 + BOUNCE_MS]]) {
+      expect(findHit(missed, element, 90, at).events[0]).toEqual({ type: 'wrong', element, hinted: true })
+    }
   })
 
   it('lets an element that is not part of the challenge stay quiet, and counts the miss', () => {

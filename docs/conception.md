@@ -149,6 +149,8 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 - **« Qui a joué ? »** n'a pas de rideau : rien ne bouge à l'écran quand l'élément sonne,
   ce qui suffit à ne pas le trahir. À trois, puis à six, sans le tom 2 ni la ride, trop
   proches du tom 1 et de la crash.
+- **Un rebond n'est pas un deuxième essai** : le même mauvais pad retouché en moins de 200 ms ne
+  compte qu'une fois. Sinon l'indice, prévu après deux erreurs, venait dès la première.
 - **Le son joué est celui du pad** : l'appli renvoie au module la dernière note que le pad a
   lui-même envoyée. Le charleston en a une ouvert et une autre fermé, une cymbale une au
   centre et une autre au bord, et elles ne sonnent pas pareil.

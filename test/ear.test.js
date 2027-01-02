@@ -15,4 +15,12 @@ describe('ear', () => {
     ])
     expect(progress(next.state).target).toBe(two)
   })
+
+  it('knows when a hit fell, and so a stick that bounces', () => {
+    const { state } = create({ elements: TRIO, questions: 3 })
+    const other = TRIO.find((e) => e !== progress(state).target)
+    const missed = hit(state, other, 90, 1000)
+    expect(missed.events).toHaveLength(1)
+    expect(hit(missed.state, other, 60, 1040).events).toEqual([])
+  })
 })

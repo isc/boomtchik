@@ -14,6 +14,10 @@ import { starsFor } from './stars.js'
 
 // Misses on one question before the target is pointed out.
 export const HINT_AFTER = 2
+// The same wrong element again this soon, in milliseconds, is the stick bouncing
+// and not a second try: no one has had time to hear what was hit. Longer than in
+// time (beat.js), where a hit this close may be meant.
+export const BOUNCE_MS = 200
 
 // Every element comes up before any comes back, and never twice in a row: a
 // child who has just found the snare is not asked for it again at once.
@@ -38,7 +42,8 @@ function shuffle(list, random) {
 
 export function create({ elements, questions, random }) {
   const targets = drawTargets(elements, questions, random)
-  const state = { elements, targets, index: 0, tries: 0, firstTries: 0 }
+  // `missed`: the last wrong hit, as { element, at }.
+  const state = { elements, targets, index: 0, tries: 0, firstTries: 0, missed: null }
   return { state, events: [{ type: 'ask', target: targets[0] }] }
 }
 
@@ -48,16 +53,17 @@ export const progress = (state) => ({ index: state.index, total: state.targets.l
 // Everyone the questions are drawn from, and no one else.
 export const awake = (state) => state.elements
 
-export function hit(state, element) {
+export function hit(state, element, velocity, at) {
   const { target } = progress(state)
   if (target === null) return { state, events: [] }
 
   if (element !== target) {
+    if (element === state.missed?.element && at - state.missed.at < BOUNCE_MS) return { state, events: [] }
     const tries = state.tries + 1
     const hinted = tries >= HINT_AFTER
     const events = [state.elements.includes(element) ? { type: 'wrong', element, hinted } : { type: 'asleep', element }]
     if (hinted) events.push({ type: 'hint', target })
-    return { state: { ...state, tries }, events }
+    return { state: { ...state, tries, missed: { element, at } }, events }
   }
 
   const firstTry = state.tries === 0
@@ -80,5 +86,5 @@ export const reask = (rewrite) => ({ state, events }) => ({
 // The same challenge, its question under another name.
 export function askedAs(type) {
   const renamed = reask((ask) => ({ ...ask, type }))
-  return { progress, awake, create: (level) => renamed(create(level)), hit: (state, element) => renamed(hit(state, element)) }
+  return { progress, awake, create: (level) => renamed(create(level)), hit: (...args) => renamed(hit(...args)) }
 }

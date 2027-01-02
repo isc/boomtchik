@@ -27,10 +27,10 @@ const forced = find.reask((ask, { index }) => ({ ...ask, force: forceAt(index) }
 
 export const create = (level) => forced(find.create(level))
 
-export function hit(state, element, velocity) {
+export function hit(state, element, velocity, at) {
   const force = forceAt(state.index)
   if (element === find.progress(state).target && !asAsked(force, velocity, state.tries)) {
     return { state: { ...state, tries: state.tries + 1 }, events: [{ type: 'force', element, force }] }
   }
-  return forced(find.hit(state, element))
+  return forced(find.hit(state, element, velocity, at))
 }
