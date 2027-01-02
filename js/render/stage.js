@@ -4,6 +4,7 @@
 // characters tapped on screen — playing without a kit.
 import { ELEMENTS, element } from '../kit/elements.js'
 import { character, rays, reach, GOLD } from './cast.js'
+import { isCalm } from './motion.js'
 
 // Dots in the band's colours, scattered round the floor: x, y, whose colour, radius.
 const CONFETTI = [
@@ -49,8 +50,7 @@ export function createStage(root, { onTap }) {
     `</svg>`
 
   const chars = new Map(ELEMENTS.map((e) => [e.id, root.querySelector(`[data-el="${e.id}"]`)]))
-  const calm = matchMedia('(prefers-reduced-motion: reduce)')
-  const animate = (node, frames, duration) => calm.matches || node.animate(frames, { duration, easing: 'ease-out' })
+  const animate = (node, frames, duration) => isCalm() || node.animate(frames, { duration, easing: 'ease-out' })
 
   // pointerdown rather than click: a drum answers as the stick lands.
   root.addEventListener('pointerdown', (event) => {
@@ -83,7 +83,7 @@ export function createStage(root, { onTap }) {
       burst.innerHTML = rays(reach(element(id)) + 8, GOLD, 6, 16)
       node.append(burst)
       const done = () => burst.remove()
-      if (calm.matches) setTimeout(done, 400)
+      if (isCalm()) setTimeout(done, 400)
       else
         burst.animate(
           [

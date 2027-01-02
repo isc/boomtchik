@@ -1,16 +1,22 @@
 // The challenges, by the `type` a level names. Each is a module of one shape:
 //
 //   create(level)        → { state, events }
-//   hit(state, element, velocity) → { state, events }, `velocity` as MIDI gives
-//                          it, undefined from a hit that has none
+//   hit(state, element, velocity, at) → { state, events }, `velocity` as MIDI
+//                          gives it, undefined from a hit that has none
 //   progress(state)      → { index, total, target }, `target` null once over
-//   awake(state)         → the elements that answer when hit
+//   awake(state)         → the elements shown awake
 //
-// so the page plays any of them without knowing which.
+// so the page plays any of them without knowing which. Those played in time
+// put `round` events out, get the time of each hit since the round's first beat
+// (`at`, in milliseconds), and have two more exports (beat.js):
+//
+//   end(state)           → { state, events }, once a round has gone by
+//   restart(state)       → { state, events }, to play the round again from its start
 import * as meet from './meet.js'
 import * as find from './find.js'
 import * as ear from './ear.js'
 import * as repeat from './repeat.js'
 import * as force from './force.js'
+import * as beat from './beat.js'
 
-export const CHALLENGES = { meet, find, ear, repeat, force }
+export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat }

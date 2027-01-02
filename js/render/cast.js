@@ -6,7 +6,7 @@ import { element } from '../kit/elements.js'
 const INK = '#33241A'
 export const GOLD = '#FFC400'
 
-const n = (value) => +value.toFixed(1)
+export const n = (value) => +value.toFixed(1)
 
 // A drum is a disc. A cymbal is a cross of rounded arms round a hub — two for
 // a cross, four for the crash's star — as cymbals are crosses on a staff.

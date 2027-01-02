@@ -3,12 +3,14 @@
 // are the pure modules under game/ — and turns their events into pictures
 // (render/stage.js) and voice (audio/voice.js).
 import { ELEMENTS, element } from './kit/elements.js'
-import { createNoteMap, learn, noteOf, notesOf, remember } from './kit/noteMap.js'
+import { createNoteMap, learn, noteOf, notesOf, remember, CLOSED_HIHAT } from './kit/noteMap.js'
 import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
-import { LEVELS, MENU, isOpen } from './game/levels.js'
+import { PULSE } from './game/beat.js'
+import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
 import { createStage } from './render/stage.js'
+import { createTrack } from './render/track.js'
 import { character, lineup, stars } from './render/cast.js'
 import { ICONS } from './render/icons.js'
 import { unlockAudio } from './audio/context.js'
@@ -23,6 +25,10 @@ import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 const NAME_AGAIN_MS = 2500
 // From one hit to the next, when the game plays a sequence to remember.
 const DEMO_STEP_MS = 700
+// Beats the pulse counts in before a round in time, and how hard it is played:
+// under the child's own hits.
+const COUNT_IN = 4
+const PULSE_VELOCITY = 70
 
 const $ = (id) => document.getElementById(id)
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -32,19 +38,24 @@ const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0
 
 const voice = createVoice()
 const stage = createStage($('stage'), { onTap: tap })
+const track = createTrack($('track'))
 
 let progress = loadProgress()
 let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
 let struck = loadStruckNotes()
-// What is being played: { level, challenge, state, locked, instruction }.
+// What is being played: { level, challenge, state, locked, instruction, beatOne,
+// round, said }.
 // `challenge` is the level's rules (game/challenges.js), absent in free play;
 // `locked` while a cheer, a demonstration or a result is on, when hits are not
-// judged; `instruction` is the function that gives the instruction again.
+// judged; `instruction` is the function that gives the instruction again;
+// `beatOne`, on the clock of performance.now(), when the bar of a round in time
+// starts; `round`, that round, as the rules gave it; `said`, the element its
+// instruction was last given for.
 let game = null
 // `lastHeard`: the last hit as the kit sent it; `lastHit`: the last that was
 // not crosstalk, as the element it is.
-const kit = { status: 'idle', names: [], lastHeard: null, lastHit: null, learning: null }
+const kit = { status: 'idle', names: [], lastHeard: null, lastHit: null, learning: null, offset: null }
 
 const pairBluetooth = bluetoothPairing()
 const midi = createMidiInput({
@@ -68,7 +79,7 @@ function speak(key) {
 // A line the game waits for, but never for long: with no sound at all (clip
 // missing, audio refused) it still takes a beat, and a clip that never ends
 // (audio suspended by the system, network stalled) does not hold the game.
-const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(3000)]), pause(600)])
+const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(5000)]), pause(600)])
 
 // Gives an instruction, and keeps it to be given again.
 function instruct(give) {
@@ -91,8 +102,8 @@ async function hold(show) {
 
 // Sounds an element: the module does, with the sound the pad has, or the page
 // when there is none.
-function sound(id) {
-  if (!midi.play(noteOf(noteMap, struck, id))) playDrum(id)
+function sound(id, { note = noteOf(noteMap, struck, id), velocity } = {}) {
+  if (!midi.play(note, velocity)) playDrum(id, velocity)
 }
 
 async function soundOut(id) {
@@ -112,14 +123,61 @@ async function demonstrate(sequence) {
   speak('your-turn')
 }
 
+// The pulse, always the same short sound.
+function tick() {
+  sound(PULSE, { note: CLOSED_HIHAT, velocity: PULSE_VELOCITY })
+  stage.react(PULSE)
+}
+
+// Plays a round in time (game/beat.js): the count-in, the bar if it is to be
+// heard first, then the child's own, the pulse going on throughout. Every
+// moment is set from the same start, so that none drifts.
+function playRound({ target, tempo, beats, notes, heard }) {
+  const current = game
+  const beatMs = 60000 / tempo
+  const lead = COUNT_IN + (heard ? beats : 0)
+  const now = performance.now()
+  current.beatOne = now + 100 + lead * beatMs
+  const { round } = current
+  const at = (beat, run) => setTimeout(() => game === current && current.round === round && run(), current.beatOne + beat * beatMs - now)
+
+  // Where the walker is on a beat: it walks the bar heard as it will the
+  // child's, and marks time before.
+  const place = (beat) => Math.max(0, Math.min(heard && beat < 0 ? beat + beats : beat, beats - 1))
+  for (let beat = -lead; beat < beats; beat++) {
+    at(beat, () => {
+      tick()
+      track.hop(place(beat), place(beat + 1), beatMs)
+    })
+  }
+  for (const note of notes) {
+    if (!heard) track.stone(note)
+    else
+      at(note - beats, () => {
+        sound(target)
+        stage.react(target)
+        track.stone(note)
+      })
+  }
+  at(-0.5, () => {
+    showLine('your-turn')
+    track.open()
+  })
+  at(beats - 0.5, () => follow(current.challenge.end(current.state)))
+}
+
 // ---------- Hits ----------
 
 // A hit, wherever it came from: a pad, a finger on the glass, a key.
-function hit(id, velocity) {
+function hit(id, velocity, at = performance.now()) {
   if (!game) return
   if (!game.challenge) return freeHit(id)
   if (game.locked) return
-  const { state, events } = game.challenge.hit(game.state, id, velocity)
+  follow(game.challenge.hit(game.state, id, velocity, at - game.beatOne))
+}
+
+// Takes in what the rules answered.
+function follow({ state, events }) {
   game.state = state
   // Kept at once: the child may leave before the last cheer is over.
   const done = events.find((event) => event.type === 'done')
@@ -127,7 +185,7 @@ function hit(id, velocity) {
     progress = withStars(progress, game.level.id, done.stars)
     saveProgress(progress)
   }
-  play(events)
+  return play(events)
 }
 
 // Without a kit there is no module to sound the hit: the page does.
@@ -174,7 +232,7 @@ function onMidi(event, at) {
   if (!echo) {
     kit.lastHit = heard
     setStruck(event.note, id)
-    return hit(id, event.velocity)
+    return hit(id, event.velocity, at)
   }
   // Free play shows every pad that moved, but only the one struck says its
   // name; a challenge judges only that one.
@@ -255,6 +313,35 @@ const SHOW = {
     stage.refuse(id)
     await pause(400)
   },
+  // march, echo
+  async round(round) {
+    const current = game
+    stage.point(round.target)
+    renderDots(round.target)
+    track.lay(round.beats, PULSE, element(round.target).color)
+    const says = `${game.level.says}-${round.target}`
+    // Its timers stop with it, when it is started over.
+    current.round = round
+    current.instruction = () => {
+      current.said = null
+      return follow(current.challenge.restart(current.state))
+    }
+    // Said when there is something new to hit; otherwise the pulse is enough.
+    if (round.target !== current.said) await speakThrough(says)
+    else if (!round.again) showLine(says)
+    current.said = round.target
+    if (game !== current) return
+    stage.point(null)
+    playRound(round)
+  },
+  struck({ element: id, beat, note, timing }) {
+    stage.react(id)
+    if (timing === 'right') stage.cheer(id)
+    track.mark(beat, note, timing)
+  },
+  along: ({ element: id }) => void stage.react(id),
+  unsteady: ({ why }) => speakThrough({ fast: 'too-fast', slow: 'too-slow', missed: 'try-again' }[why]),
+  onward: () => speakThrough('onward'),
   // all: the element hit names itself, then the instruction comes back
   wrong({ element: id, hinted }) {
     stage.react(id)
@@ -264,8 +351,10 @@ const SHOW = {
     })
   },
   asleep: ({ element: id }) => stage.refuse(id),
-  async done({ stars: won }) {
+  astray: ({ element: id }) => stage.refuse(id),
+  async done({ stars: won, offset }) {
     const current = game
+    if (offset !== undefined) kit.offset = offset
     await pause(400)
     if (game === current) showResult(won)
   },
@@ -291,8 +380,9 @@ function start(level) {
   $('play').hidden = false
   $('result').hidden = true
   stage.reset()
+  track.clear()
   const challenge = CHALLENGES[level.type]
-  game = { level, challenge, state: null, locked: false, instruction: null }
+  game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, round: null, said: null }
 
   if (!challenge) {
     stage.setAwake(level.elements)
@@ -370,24 +460,25 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
-const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force }
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo }
+
+function card(level) {
+  const open = isOpen(level, progress.stars)
+  const title = levelTitle(level)
+  const best = level.type === 'free' ? '' : `<span class="card-stars">${stars(progress.stars[level.id] ?? 0, 26)}</span>`
+  const badge = BADGES[level.type] ? `<span class="card-badge">${BADGES[level.type]}</span>` : ''
+  return (
+    `<button class="card card-${level.type}" data-level="${level.id}" ${open ? '' : 'disabled'} aria-label="${title}${open ? '' : ` — ${UI.locked}`}">` +
+    `<span class="card-cast">${lineup(level.elements)}${badge}</span>` +
+    `<span class="card-title">${title}</span>` +
+    (open ? best : `<span class="card-lock">${ICONS.lock}</span>`) +
+    `</button>`
+  )
+}
 
 function renderMenu() {
-  $('cards').innerHTML = MENU
-    .map((level) => {
-      const open = isOpen(level, progress.stars)
-      const title = levelTitle(level)
-      const best = level.type === 'free' ? '' : `<span class="card-stars">${stars(progress.stars[level.id] ?? 0, 26)}</span>`
-      const badge = BADGES[level.type] ? `<span class="card-badge">${BADGES[level.type]}</span>` : ''
-      return (
-        `<button class="card card-${level.type}" data-level="${level.id}" ${open ? '' : 'disabled'} aria-label="${title}${open ? '' : ` — ${UI.locked}`}">` +
-        `<span class="card-cast">${lineup(level.elements)}${badge}</span>` +
-        `<span class="card-title">${title}</span>` +
-        (open ? best : `<span class="card-lock">${ICONS.lock}</span>`) +
-        `</button>`
-      )
-    })
-    .join('')
+  $('cards').innerHTML =
+    card(FREE_PLAY) + WORLDS.map((levels, i) => `<h2 class="world">${UI.worlds[i]}</h2>` + levels.map(card).join('')).join('')
   // Further down than the first screen, once a few are done.
   const upNext = LEVELS.find((level) => !progress.stars[level.id])
   if (upNext) $('cards').querySelector(`[data-level="${upNext.id}"]`).scrollIntoView({ block: 'nearest' })
@@ -426,7 +517,8 @@ function renderKitStatus() {
     const id = noteMap.get(note)
     last = `<p class="kit-last">${UI.kit.lastNote} <strong>${note}</strong>, ${UI.kit.velocity} <strong>${velocity}</strong> → ${id ? `${element(id).nick}, ${NAMES[id]}` : UI.kit.unknownNote}</p>`
   }
-  $('kit-status').innerHTML = `<p>${status}</p>${last}`
+  const offset = kit.offset === null ? '' : `<p class="kit-last">${UI.kit.offset} <strong>${Math.round(kit.offset)} ms</strong></p>`
+  $('kit-status').innerHTML = `<p>${status}</p>${last}${offset}`
 }
 
 function renderPads() {
