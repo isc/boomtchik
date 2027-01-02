@@ -15,6 +15,7 @@
   /* Also: theme-color in index.html, and the Paper colour of the iOS app (ios/). */
   --paper: #fff3d9;
   --floor: #fbe2a9;
+  --sand: #e3cfa2;
   --card: #fffbf0;
   --gold: #ffc400;
   --quiet: #7a6a55;
@@ -170,6 +171,18 @@ button {
   gap: 18px;
   max-width: 1040px;
   margin: 0 auto;
+}
+
+.world {
+  grid-column: 1 / -1;
+  margin: 14px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.world:first-child {
+  margin-top: 0;
 }
 
 .card {
@@ -418,6 +431,53 @@ button {
   padding: 0 16px 12px;
 }
 
+.track {
+  width: min(720px, 100%);
+}
+
+.track svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.track-path {
+  fill: var(--floor);
+}
+
+.track-open .track-path {
+  fill: var(--card);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.track-beat {
+  fill: var(--sand);
+}
+
+.track-stone {
+  fill: #fff;
+  stroke: var(--stone);
+  stroke-width: 5;
+}
+
+.track-hit {
+  fill: var(--gold);
+  stroke: var(--ink);
+}
+
+.track-marks {
+  fill: var(--ink);
+}
+
+.track-marks path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .dots {
   display: flex;
   align-items: center;
@@ -428,7 +488,7 @@ button {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #e3cfa2;
+  background: var(--sand);
 }
 
 .dot-done {

@@ -30,6 +30,9 @@ export function createNoteMap(learnt = {}) {
 
 export const learn = (learnt, note, id) => ({ ...learnt, [note]: id })
 
+// The hi-hat closed, whatever its pad last sent: short, for a pulse.
+export const CLOSED_HIHAT = 42
+
 // The pedal closing on its own: a hi-hat note, but not what its pad sounds like.
 const PEDAL_NOTE = 44
 

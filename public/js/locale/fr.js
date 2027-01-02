@@ -44,7 +44,12 @@ export const UI = {
     'repeat-1': 'Jacques a dit… à trois',
     'repeat-2': 'Jacques a dit… toute la bande',
     'force-1': 'Fort et doux',
+    'march-1': 'Marcher au pas',
+    'march-2': 'Marcher avec le pied',
+    'echo-1': 'L’écho',
+    'echo-2': 'L’écho qui trotte',
   },
+  worlds: ['Qui est qui ?', 'Le battement'],
   kit: {
     none: 'Aucune batterie détectée. Branche-la en USB ou en Bluetooth, puis touche « Chercher ».',
     noneToPair: 'Aucune batterie détectée. Branche-la en USB, ou appaire-la en Bluetooth ci-dessous.',
@@ -53,6 +58,7 @@ export const UI = {
     connected: 'Batterie branchée :',
     lastNote: 'Dernière note reçue :',
     velocity: 'force',
+    offset: 'Décalage habituel du dernier défi en rythme :',
     listen: 'Écouter',
     unknownNote: 'aucun élément — apprends ce pad ci-dessous',
     learn: 'Apprendre',
@@ -81,6 +87,10 @@ export const LINES = {
   again: { text: 'On regarde encore une fois !', mood: 'happy' },
   'your-turn': { text: 'À toi de jouer !', mood: 'excited' },
   softer: { text: 'Encore plus doux, tout doucement !', mood: 'happy' },
+  'too-fast': { text: 'Pas si vite, écoute bien Tchik !', mood: 'happy' },
+  'too-slow': { text: 'Un peu plus vite, suis bien Tchik !', mood: 'happy' },
+  'try-again': { text: 'On recommence, écoute bien !', mood: 'happy' },
+  onward: { text: 'On continue, tu vas y arriver !', mood: 'happy' },
   louder: { text: 'Encore plus fort, vas-y !', mood: 'excited' },
   'praise-1': { text: 'Bravo !', mood: 'excited' },
   'praise-2': { text: 'Super !', mood: 'excited' },
@@ -100,6 +110,8 @@ for (const e of ELEMENTS) {
 
 for (const e of DRUMS.map(element)) {
   LINES[`soft-${e.id}`] = about(e, 'happy', (n, name) => `Réveille ${n}, ${name}, tout doucement !`)
+  LINES[`march-${e.id}`] = about(e, 'happy', (n) => `Marche avec Tchik : un coup sur ${n} à chaque pas !`)
+  LINES[`echo-${e.id}`] = about(e, 'happy', (n) => `Écoute bien ${n}, puis réponds-lui pareil !`)
   LINES[`loud-${e.id}`] = about(e, 'excited', (n, name) => `Tape très fort sur ${n}, ${name} !`)
 }
 

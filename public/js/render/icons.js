@@ -12,5 +12,7 @@ export const ICONS = {
   // what a challenge plays on, on its menu card
   repeat: icon('<path d="M4 9h13M13.5 5.5 17 9l-3.5 3.5"/><path d="M20 15H7M10.5 11.5 7 15l3.5 3.5"/>'),
   force: icon('<circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="15.5" cy="12" r="5.5" fill="currentColor"/>'),
+  march: icon('<path d="M4 19h4v-5h5V9h5V4"/>'),
+  echo: icon('<path d="M4 10v4M8.5 6.5v11"/><path d="M14 9.5v5M18.5 6.5v11" stroke-dasharray="1 4"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }

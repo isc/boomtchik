@@ -178,6 +178,23 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 > les motifs de coordination (monde 4), elle part bas et monte, comme le mode strict
 > d'Arabesque. À confirmer avec lui dès le premier essai.
 
+Les défis 1 et 2 sont en place, sur deux niveaux chacun (les mains puis le pied ; des
+noires puis des croches). Choix faits en les écrivant :
+
+- **Tchik donne le pas**, joué par le module, charleston fermé : un son court, sans le retard
+  du Bluetooth audio. Il compte quatre temps avant chaque tour et ne s'arrête jamais, même
+  entre la mesure écoutée et la réponse.
+- **Une piste sous la scène** : Tchik y saute d'un temps à l'autre, et chaque coup laisse sa
+  marque là où il est tombé. À temps, la pierre devient dorée ; sinon, une flèche la montre.
+  Dans l'écho, les pierres apparaissent à l'écoute et restent : c'est déjà une ligne de la
+  grille du monde 3.
+- **Fenêtre** : ± 150 ms, ± 120 ms avec des croches. Les coups en trop comptent contre, sinon
+  taper partout tomberait toujours juste.
+- **Un cran plus bas** : sous la moitié de coups à temps, le tour revient une fois, avec 30 ms
+  de plus. La voix dit ce qui a surtout manqué : trop vite, trop lent, ou pas assez de coups.
+- **Tempos** de 92 à 124 : pas encore ajustés au tempo naturel de l'enfant.
+- Le rythme n'est pas encore dit à la voix avant d'être joué.
+
 ### Monde 3 — « Les signes » (de la grille à la portée)
 
 1. **La grille** — une ligne par élément, une case par temps, les éléments à leur
@@ -415,7 +432,8 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
    Android, kit branché en USB, et sans kit.
 3. **L'enveloppe iOS**, pour jouer sur iPad ou iPhone en Bluetooth.
    Entre-temps, **la suite du monde 1** : à l'oreille, de mémoire, fort et doux.
-4. **Le monde 2** — moteur de timing, réglage du retard, échelle de tempo, tunnel.
+4. **Le monde 2** — moteur de timing, la marche et l'écho : en place. Restent le réglage du
+   retard, « à deux », le tunnel et l'échelle de tempo.
 5. **Le journal du parent**, la série de jours, la séance du jour.
 6. **Les mondes 3 à 5** — grille, portée, premier rythme, chansons.
 
@@ -427,8 +445,9 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
   ouvert/fermé/pied) ;
 - la version du module (≥ 1.01 pour le MIDI sans fil) ;
 - MIDI et audio Bluetooth **en même temps** par le BT-DUAL, et le retard réel de l'audio ;
-- le module joue-t-il bien les notes qu'on lui envoie (réglages, bouton haut-parleur de
-  chaque pad) ? « Qui a joué ? » et « Jacques a dit » en dépendent ;
+- ~~le module joue-t-il bien les notes qu'on lui envoie ?~~ Oui (2 janvier 2027) ;
+- le retard aller-retour du MIDI sans fil : les réglages donnent le décalage habituel du
+  dernier défi en rythme. S'il est le même à chaque fois, le retirer avant de juger ;
 - la force d'un coup doux et d'un coup fort de l'enfant (réglages, « force » de la
   dernière note reçue) ;
 - l'étouffement des cymbales du TD-02K (envoie-t-il bien la pression polyphonique ?) ;
