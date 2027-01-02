@@ -53,8 +53,10 @@ const EAGER = 2
 // back instead, and one step on after a round worth three stars.
 export const ENOUGH = 0.5
 export const EASE = 30
-// A second hit on the same element this soon after another is the stick bouncing.
-export const BOUNCE_MS = 80
+// A second hit on the same element this soon after another is the stick, or the
+// pedal, bouncing: a beginner's comes back later than a drummer's. Well under the
+// quickest notes written, eighths over 300 ms apart.
+export const BOUNCE_MS = 150
 
 const notesOf = ({ bars }) =>
   Object.entries(bars)
