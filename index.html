@@ -19,6 +19,7 @@
             <h1>Boomtchik</h1>
             <p>Apprends la batterie en jouant !</p>
           </div>
+          <button id="who" class="pill who" aria-label="Changer de joueur"></button>
           <button id="open-settings" class="round" aria-label="Réglages (pour les grands)"></button>
         </header>
         <div id="cards" class="cards"></div>
@@ -50,6 +51,21 @@
       </section>
     </div>
 
+    <dialog id="players" class="settings">
+      <header>
+        <h2>Qui joue ?</h2>
+        <button id="close-players" class="round round-small" aria-label="Fermer"></button>
+      </header>
+      <ul id="player-list" class="player-list"></ul>
+      <button id="player-add" class="pill">Ajouter un joueur</button>
+      <form id="player-form" class="player-form" hidden>
+        <input id="player-name" class="field" type="text" aria-label="Prénom" placeholder="prénom" maxlength="16" required autocomplete="off" autocorrect="off" spellcheck="false" />
+        <div id="player-faces" class="player-faces"></div>
+        <button class="pill">Enregistrer</button>
+        <button id="player-remove" type="button" class="pill pill-quiet"></button>
+      </form>
+    </dialog>
+
     <dialog id="settings" class="settings">
       <header>
         <h2>La batterie</h2>
@@ -65,6 +81,14 @@
       <p class="help">Si un pad ne réveille pas le bon personnage, touche « Apprendre » puis tape sur ce pad.</p>
       <ul id="pads" class="pads"></ul>
       <button id="kit-reset" class="pill pill-quiet">Oublier les pads appris</button>
+      <h3>Le carnet de séance</h3>
+      <p class="help">Envoie ce qui est joué à une adresse à toi, pour voir les progrès et régler le jeu. Avec le prénom du joueur, sans aucun son enregistré.</p>
+      <p id="notebook-status"></p>
+      <form id="notebook" class="notebook">
+        <input id="notebook-address" class="field" type="text" aria-label="Adresse du carnet" placeholder="adresse du carnet" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" />
+        <button class="pill">Relier</button>
+      </form>
+      <button id="notebook-off" class="pill pill-quiet" hidden>Éteindre le carnet</button>
     </dialog>
   </body>
 </html>

@@ -7,17 +7,19 @@ import { createNoteMap, learn, noteOf, notesOf, remember, CLOSED_HIHAT } from '.
 import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
-import { PULSE } from './game/beat.js'
+import { COUNT_IN, PULSE } from './game/beat.js'
 import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
 import { createStage } from './render/stage.js'
 import { createTrack } from './render/track.js'
-import { character, lineup, stars } from './render/cast.js'
+import { character, lineup, portrait, stars } from './render/cast.js'
 import { ICONS } from './render/icons.js'
 import { unlockAudio } from './audio/context.js'
 import { createVoice } from './audio/voice.js'
 import { playDrum } from './audio/drums.js'
 import { playChime } from './audio/chime.js'
-import { loadProgress, saveProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes } from './store/progress.js'
+import { loadPlayers, savePlayers, playing, withPlayer, withoutPlayer } from './store/players.js'
+import { loadProgress, saveProgress, forgetProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes } from './store/progress.js'
+import { createJournal } from './store/journal.js'
 import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 
 // In free play, a character says its name again once it has been left alone
@@ -25,10 +27,10 @@ import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 const NAME_AGAIN_MS = 2500
 // From one hit to the next, when the game plays a sequence to remember.
 const DEMO_STEP_MS = 700
-// Beats the pulse counts in before a round in time, and how hard it is played:
-// under the child's own hits.
-const COUNT_IN = 4
+// How hard the pulse is played: under the child's own hits.
 const PULSE_VELOCITY = 70
+// How often the notebook is sent, besides the end of every challenge.
+const NOTEBOOK_MS = 60_000
 
 const $ = (id) => document.getElementById(id)
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -40,7 +42,8 @@ const voice = createVoice()
 const stage = createStage($('stage'), { onTap: tap })
 const track = createTrack($('track'))
 
-let progress = loadProgress()
+let players = loadPlayers()
+let progress = loadProgress(players.current)
 let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
 let struck = loadStruckNotes()
@@ -65,6 +68,8 @@ const midi = createMidiInput({
     renderKit()
   },
 })
+
+const journal = createJournal({ about: () => ({ player: playing(players), kit: kit.names, midi: kit.status, learnt, stars: progress.stars }) })
 
 // ---------- Voice and bubble ----------
 
@@ -170,6 +175,13 @@ function playRound(round) {
 
 // ---------- Hits ----------
 
+// In the notebook: what was hit, whether it was judged, and how far from the
+// start of the bar, in a round in time.
+function noteHit(id, at = performance.now(), more = {}) {
+  const ms = game?.beatOne ? { ms: Math.round(at - game.beatOne) } : {}
+  journal.note('hit', { element: id, ...ms, locked: game?.locked, ...more })
+}
+
 // A hit, wherever it came from: a pad, a finger on the glass, a key.
 function hit(id, velocity, at = performance.now()) {
   if (!game) return
@@ -185,13 +197,14 @@ function follow({ state, events }) {
   const done = events.find((event) => event.type === 'done')
   if (done) {
     progress = withStars(progress, game.level.id, done.stars)
-    saveProgress(progress)
+    saveProgress(players.current, progress)
   }
   return play(events)
 }
 
 // Without a kit there is no module to sound the hit: the page does.
 function tap(id) {
+  noteHit(id)
   playDrum(id)
   hit(id)
 }
@@ -228,9 +241,10 @@ function onMidi(event, at) {
   }
   renderKitStatus()
   const id = noteMap.get(event.note)
-  if (!id) return
+  if (!id) return noteHit(null, at, event)
   const heard = { element: id, at }
   const echo = isCrosstalk(kit.lastHit, heard, game?.challenge?.together?.(game.state, at - game.beatOne))
+  noteHit(id, at, { note: event.note, velocity: event.velocity, ...(echo && { echo }) })
   if (!echo) {
     kit.lastHit = heard
     setStruck(event.note, id)
@@ -377,6 +391,8 @@ function play(events) {
   return hold(async () => {
     for (const event of events) {
       if (game !== current) return
+      journal.note('show', event)
+      if (event.type === 'done') journal.flush()
       await SHOW[event.type](event)
     }
   })
@@ -393,6 +409,7 @@ function start(level) {
   stage.reset()
   track.clear()
   const challenge = CHALLENGES[level.type]
+  journal.note('start', { level: level.id })
   game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, round: null, said: null }
 
   if (!challenge) {
@@ -420,6 +437,8 @@ const nextLevel = (level) => LEVELS[LEVELS.indexOf(level) + 1]
 
 function showMenu() {
   voice.stop()
+  journal.note('leave')
+  journal.flush()
   game = null
   $('play').hidden = true
   $('menu').hidden = false
@@ -466,6 +485,32 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => {
   if (started && document.visibilityState === 'visible') keepAwake()
+  if (document.visibilityState === 'hidden') journal.flush()
+})
+
+// ---------- The notebook ----------
+
+addEventListener('error', (event) => journal.note('error', { message: event.message, at: `${event.filename}:${event.lineno}` }))
+addEventListener('unhandledrejection', (event) => journal.note('error', { message: String(event.reason) }))
+setInterval(journal.flush, NOTEBOOK_MS)
+journal.flush()
+
+function renderNotebook(failed = false) {
+  $('notebook-status').textContent = failed ? UI.notebook.failed : journal.isOn() ? UI.notebook.on : UI.notebook.off
+  $('notebook-off').hidden = !journal.isOn()
+}
+
+$('notebook').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  const address = $('notebook-address')
+  if (!address.value.trim()) return
+  const linked = await journal.link(address.value)
+  if (linked) address.value = ''
+  renderNotebook(!linked)
+})
+$('notebook-off').addEventListener('click', async () => {
+  await journal.link('')
+  renderNotebook()
 })
 
 // ---------- Menu ----------
@@ -499,6 +544,94 @@ $('cards').addEventListener('click', (event) => {
   const card = event.target.closest('.card')
   if (!card || card.disabled) return
   start(MENU.find((level) => level.id === card.dataset.level))
+})
+
+// ---------- Who plays ----------
+
+// In the form: { id, face, sure }, `sure` once removing has been asked for.
+let editing = null
+
+const nameOf = (player) => escapeHtml(player.name || UI.players.first)
+
+function setPlayers(next) {
+  // What has been noted is the last player's.
+  journal.flush()
+  players = next
+  savePlayers(players)
+  progress = loadProgress(players.current)
+  editing = null
+  renderPlayers()
+  renderMenu()
+}
+
+function renderPlayers() {
+  const player = playing(players)
+  $('who').innerHTML = `${portrait(player.face, 44)}<span>${escapeHtml(player.name || UI.players.nameless)}</span>`
+  $('player-list').innerHTML = players.list
+    .map(
+      (each) =>
+        `<li><button class="player${each.id === players.current ? ' player-on' : ''}" data-player="${each.id}">${portrait(each.face, 56)}${nameOf(each)}</button>` +
+        `<button class="round round-small" data-edit="${each.id}" aria-label="${UI.players.edit} ${nameOf(each)}">${ICONS.edit}</button></li>`,
+    )
+    .join('')
+  $('player-add').hidden = Boolean(editing)
+  $('player-form').hidden = !editing
+  if (!editing) return
+  $('player-faces').innerHTML = ELEMENTS.map(
+    (e) => `<button type="button" class="face" data-face="${e.id}" aria-pressed="${e.id === editing.face}" aria-label="${e.nick}">${portrait(e.id, 48)}</button>`,
+  ).join('')
+  $('player-remove').hidden = players.list.length < 2 || !players.list.some((each) => each.id === editing.id)
+  $('player-remove').textContent = editing.sure ? UI.players.removeForGood : UI.players.remove
+}
+
+function edit(player) {
+  editing = { id: player.id, face: player.face, sure: false }
+  $('player-name').value = player.name
+  renderPlayers()
+}
+
+function openPlayers() {
+  editing = null
+  renderPlayers()
+  $('players').showModal()
+}
+
+$('who').addEventListener('click', openPlayers)
+$('close-players').addEventListener('click', () => $('players').close())
+$('player-list').addEventListener('click', (event) => {
+  const edited = event.target.closest('[data-edit]')?.dataset.edit
+  if (edited) return edit(players.list.find((each) => each.id === edited))
+  const chosen = event.target.closest('[data-player]')?.dataset.player
+  if (!chosen) return
+  setPlayers({ ...players, current: chosen })
+  $('players').close()
+})
+$('player-add').addEventListener('click', () => {
+  // A face no one has yet, as long as there is one.
+  const free = ELEMENTS.find((e) => !players.list.some((each) => each.face === e.id)) ?? ELEMENTS[0]
+  edit({ id: Math.random().toString(36).slice(2, 10), name: '', face: free.id })
+})
+$('player-faces').addEventListener('click', (event) => {
+  const face = event.target.closest('[data-face]')?.dataset.face
+  if (!face) return
+  editing.face = face
+  renderPlayers()
+})
+$('player-form').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const name = $('player-name').value
+  if (!name.trim()) return
+  setPlayers(withPlayer(players, { id: editing.id, name, face: editing.face }))
+  $('players').close()
+})
+$('player-remove').addEventListener('click', () => {
+  const { id, sure } = editing
+  if (!sure) {
+    editing.sure = true
+    return renderPlayers()
+  }
+  setPlayers(withoutPlayer(players, id))
+  forgetProgress(id)
 })
 
 // ---------- Settings: the kit ----------
@@ -538,7 +671,7 @@ function renderPads() {
     const waiting = kit.learning === e.id
     return (
       `<li class="pad${waiting ? ' pad-waiting' : ''}">` +
-      `<svg viewBox="-30 -30 60 60" width="44" height="44" aria-hidden="true"><g class="char">${character(e.id, 0.42)}</g></svg>` +
+      portrait(e.id, 44) +
       `<span class="pad-name"><strong>${e.nick}</strong> ${NAMES[e.id]}<small>${UI.kit.notes} ${notesOf(noteMap, e.id).join(', ') || '—'}</small></span>` +
       `<button class="round round-small" data-listen="${e.id}" aria-label="${UI.kit.listen} ${e.nick}">${ICONS.speaker}</button>` +
       `<button class="pill" data-learn="${e.id}">${waiting ? UI.kit.waiting : UI.kit.learn}</button>` +
@@ -571,6 +704,7 @@ $('open-settings').addEventListener('click', () => {
   firstGesture()
   $('settings').showModal()
   renderKit()
+  renderNotebook()
 })
 $('close-settings').addEventListener('click', () => $('settings').close())
 $('settings').addEventListener('close', () => {
@@ -590,6 +724,7 @@ for (const [id, name] of [
   ['replay', 'speaker'],
   ['open-settings', 'gear'],
   ['close-settings', 'close'],
+  ['close-players', 'close'],
   ['again', 'again'],
   ['next', 'next'],
   ['result-home', 'home'],
@@ -598,5 +733,8 @@ for (const [id, name] of [
 }
 $('logo').innerHTML = `<svg viewBox="-50 -42 100 84" width="92" height="78" aria-hidden="true"><g class="char" transform="translate(-10,6)">${character('kick', 0.55)}</g><g class="char" transform="translate(30,-20)">${character('hihat', 0.5)}</g></svg>`
 
+renderPlayers()
 renderMenu()
 renderKit()
+// Several on one device: the stars should go to the right one.
+if (players.list.length > 1) openPlayers()
