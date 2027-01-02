@@ -103,8 +103,8 @@ describe('the end of a round', () => {
 
 describe('a bar to read', () => {
   it('is heard on the second try only', () => {
-    const { state, events } = create({ ...march(), read: true, staff: true })
-    expect(events[0]).toMatchObject({ read: true, staff: true, heard: false })
+    const { state, events } = create({ ...march(), read: true })
+    expect(events[0]).toMatchObject({ read: true, heard: false })
     expect(end(state).events[1]).toMatchObject({ type: 'round', again: true, heard: true })
   })
 })

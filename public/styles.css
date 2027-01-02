@@ -571,10 +571,6 @@ button {
   opacity: 1;
 }
 
-[data-note] > g {
-  transform-origin: 0 0;
-}
-
 .track-marks {
   fill: var(--ink);
 }
@@ -673,7 +669,7 @@ button {
   border-radius: 42px;
 }
 
-.result-buttons .round-go .char {
+.result-buttons .char {
   animation: bounce 1.1s ease-in-out infinite;
 }
 

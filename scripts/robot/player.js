@@ -36,14 +36,16 @@ function strike({ element, velocity = 100 }) {
 // For the result screen, which the notebook does not hear of.
 window.robot.strike = strike
 
+const find = ({ target }) => (clumsy ? hits(other(target), target) : hits(target))
+
 const ASKED = {
   present: ({ target, of }) => (clumsy ? hits(other(target), ...Array(of).fill(target)) : hits(...Array(of).fill(target))),
   ask: ({ target, force }) => {
     const right = { element: target, velocity: force === 'soft' ? 40 : 110 }
     return clumsy ? [force ? { ...right, velocity: 70 } : { element: other(target) }, right] : [right]
   },
-  read: ({ target }) => (clumsy ? hits(other(target), target) : hits(target)),
-  listen: ({ target }) => (clumsy ? hits(other(target), target) : hits(target)),
+  read: find,
+  listen: find,
   demo: ({ sequence, again }) => (clumsy && !again ? hits(sequence[1]) : hits(...sequence)),
 }
 

@@ -4,6 +4,7 @@
 //
 //   npm run digest -- <folder>            # one <session>.jsonl per session, a batch per line
 //   npm run digest -- <folder> --last 5   # how far everyone is, and the last five sessions
+//   npm run digest -- <folder> --left     # who is how far, as JSON: { total, left: { <player>: [<challenge>…] } }
 //   npm run digest -- <folder> <session>… # these sessions only, hit by hit when something went wrong
 //
 // Times are given in the time zone of TZ.
@@ -43,6 +44,14 @@ export function gamesOf(batches) {
   return games
 }
 
+// Who is how far, by the last that was heard of them: what each batch says it is
+// `about`, with the challenges `left` to them. The sessions in order.
+export function playersOf(sessions) {
+  const players = new Map()
+  for (const batches of sessions) for (const { about } of batches) players.set(about.player.id, about)
+  return [...players.values()].map((about) => ({ ...about, left: LEVELS.filter((level) => !about.stars[level.id]).map((level) => level.id) }))
+}
+
 const count = (values) => {
   const counts = new Map()
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1)
@@ -70,7 +79,7 @@ export function sumUp({ level, from, to, notes, done }) {
   let asked = null
   const mixed = []
   for (const event of shown) {
-    if (['ask', 'listen', 'read', 'present'].includes(event.type)) asked = event.target
+    if (event.target) asked = event.target
     if (event.type === 'wrong') mixed.push(`${asked} → ${event.element}`)
   }
   tell('asked → hit instead', count(mixed))
@@ -110,11 +119,9 @@ async function main([folder, ...rest]) {
     .filter(({ batches }) => batches.length)
     .sort((a, b) => a.batches[0].notes[0][0] - b.batches[0].notes[0][0])
 
-  // Who is how far, by the last that was heard of them.
-  const players = new Map()
-  for (const { batches } of sessions) for (const { about } of batches) players.set(about.player.id, about)
-  for (const { player, stars } of players.values()) {
-    const left = LEVELS.filter((level) => !stars[level.id]).map((level) => level.id)
+  const players = playersOf(sessions.map(({ batches }) => batches))
+  if (rest[0] === '--left') return console.log(JSON.stringify({ total: LEVELS.length, left: Object.fromEntries(players.map(({ player, left }) => [player.id, left])) }))
+  for (const { player, stars, left } of players) {
     console.log(`${player.name || 'Nameless'} (${player.id}): ${LEVELS.length - left.length} of ${LEVELS.length} done; left: ${left.join(', ') || 'none'}`)
     console.log(`  stars: ${LEVELS.filter((level) => stars[level.id]).map((level) => `${level.id} ${stars[level.id]}`).join(', ') || 'none'}`)
   }

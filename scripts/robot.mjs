@@ -14,6 +14,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { webkit } from 'playwright'
 import { serve } from './serve.mjs'
 import { LEVELS } from '../public/js/game/levels.js'
+import { ONWARD } from '../public/js/game/onward.js'
 
 const SPEED = 3
 const AT_ONCE = 12
@@ -95,7 +96,7 @@ async function play(level, clumsy) {
     if (clumsy ? won < 1 : won < 3) wrong.push(`${won} stars`)
     if (!noted.includes('"done"')) wrong.push('its end never reached the notebook')
     if (level !== LEVELS.at(-1)) {
-      await page.evaluate(() => window.robot.strike({ element: 'kick' }))
+      await page.evaluate((element) => window.robot.strike({ element }), ONWARD)
       await page.waitForSelector('#result', { state: 'hidden', timeout: 2000 }).catch(() => wrong.push('the kick does not go on to the next challenge'))
     }
   } catch (error) {

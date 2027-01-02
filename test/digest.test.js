@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { batchesOf, gamesOf, sumUp } from '../scripts/digest.mjs'
+import { batchesOf, gamesOf, playersOf, sumUp } from '../scripts/digest.mjs'
 
 const about = { player: { id: 'first', name: '' } }
 const batch = (part, ...notes) => ({ session: 's', part, about, notes })
@@ -20,6 +20,12 @@ describe('the digest', () => {
       ['find-1', 2, 20],
       ['meet-2', undefined, 40],
     ])
+  })
+
+  it('knows who is how far by the last that was heard of them', () => {
+    const at = (stars) => [{ about: { player: { id: 'first' }, stars } }]
+    const [{ left }] = playersOf([at({}), at({ 'meet-1': 3 })])
+    expect(left[0]).toBe('find-1')
   })
 
   it('says what was hit for what, and what was not finished', () => {

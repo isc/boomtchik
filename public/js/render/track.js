@@ -5,7 +5,7 @@
 // and late to its right. Or, without any pulse, a single note to read.
 import { element } from '../kit/elements.js'
 import { character, n } from './cast.js'
-import { isCalm } from './motion.js'
+import { animate, isCalm } from './motion.js'
 import { TOP, BOTTOM, GAP, CLEF, barline, clef, engrave, head, lines, signature, staffY } from './staff.js'
 
 const WIDTH = 720
@@ -38,7 +38,7 @@ const paths = (rows, beats, x) =>
 const placed = ({ beat, element: id }, x, y, drawn) => `<g data-note="${id}-${beat}" transform="translate(${x(beat)},${y(id)})"><g>${drawn}</g></g>`
 
 export function createTrack(root) {
-  let svg, walker, tunnel, x, y, stand, drawStone
+  let svg, walker, tunnel, x, y, stand, drawNote
 
   const walkerAt = (beat, up = 0) => `translate(${x(beat)}px, ${stand - up}px)`
   const draw = (layer, markup) => svg.querySelector(layer).insertAdjacentHTML('beforeend', markup)
@@ -53,9 +53,11 @@ export function createTrack(root) {
     tunnel = svg.querySelector('.track-tunnel')
   }
 
+  // One every four beats, and one at the end.
+  const barlines = (beats) => Array.from({ length: beats / 4 }, (_, i) => barline(i === beats / 4 - 1 ? WIDTH - 2 : x(i * 4 + 3.5))).join('')
+
   // From the grid, which fades, to the staff, which comes out under the notes.
   function glide(rows) {
-    if (isCalm()) return
     svg.querySelector('.track-grid').animate([{ opacity: 1 }, { opacity: 0 }], GLIDE)
     for (const layer of svg.querySelectorAll('.staff-lines, .staff-stems')) layer.animate([{ opacity: 0 }, { opacity: 1 }], GLIDE)
     for (const note of svg.querySelectorAll('[data-note]')) {
@@ -66,34 +68,36 @@ export function createTrack(root) {
 
   return {
     // A bar of `beats` for `elements`, and for `walkerId` to walk; `quiet` is the
-    // stretch of it under a tunnel, if any. Its notes are on it, unless the bar
-    // is to be heard first: each then comes with its sound. On the staff, they
-    // always are: it is there to be read.
-    lay({ beats, elements, notes, heard, quiet, staff, black }, walkerId) {
+    // stretch of it under a tunnel, if any. On a `staff` (or gliding to it from the
+    // grid: 'glide'), in colour or in `black`, all its notes are there to be read.
+    // On the grid too, unless the bar is to be `heard` first: each then comes
+    // with its sound.
+    lay({ beats, elements, notes, heard, quiet }, walkerId, { staff, black } = {}) {
       const left = staff ? CLEF : MARGIN
       const step = (WIDTH - MARGIN - left) / beats
+      const height = staff ? STAFF_HEIGHT : GROUND + (elements.length - 1) * ROW + 26
+      const glides = staff === 'glide' && !isCalm()
       x = (beat) => n(left + (beat + 0.5) * step)
       y = staff ? staffY : (id) => pathY(elements, id)
       stand = staff ? STAFF_STAND : GROUND - STAND
-      drawStone = (note) => placed(note, x, y, `<circle class="track-stone" r="${n(Math.min(Number.isInteger(note.beat) ? 15 : 11, step * 0.34))}" stroke="${element(note.element).color}"/>`)
+      const stone = ({ beat, element: id }) => `<circle class="track-stone" r="${n(Math.min(Number.isInteger(beat) ? 15 : 11, step * 0.34))}" stroke="${element(id).color}"/>`
+      drawNote = (note) => placed(note, x, y, staff ? head(note.element) : stone(note))
 
-      const height = staff ? STAFF_HEIGHT : GROUND + (elements.length - 1) * ROW + 26
+      const grid = staff && !glides ? '' : `<g class="track-grid">${paths(elements, beats, x)}</g>`
+      const written = staff ? `<g class="staff-lines">${lines(WIDTH)}${barlines(beats)}${clef}${signature}</g><g class="staff-stems">${engrave(notes, beats, x)}</g>` : ''
       const arch = quiet && { left: x(quiet[0] - 0.5), right: x(quiet[1] - 0.5) }
-      const bars = Array.from({ length: beats / 4 }, (_, i) => barline(i === beats / 4 - 1 ? WIDTH - 2 : x(i * 4 + 3.5))).join('')
       show(
         staff ? `track-staff${black ? ' staff-black' : ''}` : '',
         `0 0 ${WIDTH} ${height}`,
-        (staff
-          ? (staff === 'glide' ? `<g class="track-grid">${paths(elements, beats, x)}</g>` : '') +
-            `<g class="staff-lines">${lines(WIDTH)}${bars}${clef}${signature}</g><g class="staff-stems">${engrave(notes, beats, x)}</g>`
-          : `<g>${paths(elements, beats, x)}</g>`) +
-          `<g class="track-stones">${staff ? notes.map((note) => placed(note, x, y, head(note.element))).join('') : heard ? '' : notes.map(drawStone).join('')}</g>` +
+        grid +
+          written +
+          `<g class="track-stones">${staff || !heard ? notes.map(drawNote).join('') : ''}</g>` +
           `<g class="track-marks"></g>` +
           `<g class="track-walker char">${character(walkerId, 0.42)}</g>` +
           (arch ? `<path class="track-tunnel" d="M${arch.left} ${height - 2}V12Q${arch.left} -20 ${arch.left + 32} -20H${arch.right - 32}Q${arch.right} -20 ${arch.right} 12V${height - 2}Z"/>` : ''),
       )
       walker.style.transform = walkerAt(0)
-      if (staff === 'glide') glide(elements)
+      if (glides) glide(elements)
     },
     // A single note on a short staff; `black`, its colour does not say whose it is.
     lone(id, { black = false } = {}) {
@@ -109,8 +113,8 @@ export function createTrack(root) {
     // A note of a bar being heard.
     sounded(note) {
       const written = noteAt(note.element, note.beat)
-      if (!written) return draw('.track-stones', drawStone(note))
-      if (!isCalm()) written.firstChild.animate([{ transform: 'scale(1.7)' }, { transform: 'none' }], { duration: 350, easing: 'ease-out' })
+      if (!written) return draw('.track-stones', drawNote(note))
+      animate(written.firstChild, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 350)
     },
     // The child's turn: the path lights up.
     open: () => svg.classList.add('track-open'),

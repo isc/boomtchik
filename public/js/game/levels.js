@@ -15,7 +15,8 @@
 // then everyone's place on the drum staff, met, seen from the grid, and looked
 // for from a single black note; and bars read from the staff. Three elements at a
 // time, in the three spaces a child who reads the treble clef knows as fa, la and
-// do. `read`, `staff` and `black` are told in beat.js and render/track.js.
+// do. `read` is told in beat.js, `staff` and `black`, how it is
+// written, in render/track.js.
 //
 // `says` is the kind of voice line that gives a level's instruction, where
 // each element has its own (locale/fr.js); a round of world 2 names its line whole.
@@ -200,7 +201,7 @@ const SIGNS = [
     staff: true,
     rounds: [
       bars('score', 92, { snare: 'x.x.x...x.x.x...' }),
-      bars('score', 92, { snare: '..x.......x.....', kick: 'x...x...x...x...' }),
+      bars('score', 92, { snare: '..x.......x.....', kick: ODD }),
       bars('score', 92, { snare: 'x.x.....x.x.....', floor: '....x.......x...' }),
       bars('score', 96, { snare: '....x.......x...', floor: '..x.......x.....', kick: 'x.......x.......' }),
     ],
@@ -216,7 +217,7 @@ const SIGNS = [
     rounds: [
       bars('score-eighths', 84, { snare: 'x.x.xxx.x.x.xxx.' }),
       bars('score-eighths', 84, { snare: 'xxx.xxx.x.x.x...' }),
-      bars('score-eighths', 84, { snare: '..xx......xx....', kick: 'x...x...x...x...' }),
+      bars('score-eighths', 84, { snare: '..xx......xx....', kick: ODD }),
       bars('score-eighths', 84, { tom1: 'xxx.............', snare: '....xxx.........', floor: '........xxx.x...' }),
     ],
   },
@@ -233,12 +234,12 @@ const SIGNS = [
       bars('score-black', 92, { snare: EVEN, kick: ODD }),
       bars('score-black', 92, { tom1: 'x.x.............', snare: '....x.x.........', floor: '........x.x.x...' }),
       bars('score-black', 92, { snare: '..x.......x.....', floor: '......x.......x.', kick: ODD }),
-      bars('score-black', 96, { snare: '..x...x...x.....', kick: 'x...x...x...x...', crash: '..............x.' }),
+      bars('score-black', 96, { snare: '..x...x...x.....', kick: ODD, crash: '..............x.' }),
     ],
   },
 ]
 
-export const WORLDS = [WHO_IS_WHO, inTime(BEAT), inTime(SIGNS)]
+export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS].map(inTime)
 export const LEVELS = WORLDS.flat()
 
 // Free play, world 0: no goal, everyone awake.

@@ -5,4 +5,5 @@
 export const ONWARD = 'kick'
 export const QUIET_MS = 1000
 
-export const goesOn = (element, at, quietSince) => element === ONWARD && at - quietSince >= QUIET_MS
+// Whether this hit goes on (`onward`), and since when it is quiet after it.
+export const hit = (quietSince, element, at) => ({ onward: element === ONWARD && at - quietSince >= QUIET_MS, quietSince: at })

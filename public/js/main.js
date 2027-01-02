@@ -8,13 +8,13 @@ import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
 import { COUNT_IN, PULSE } from './game/beat.js'
-import { ONWARD, goesOn } from './game/onward.js'
+import * as onward from './game/onward.js'
 import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
 import { createStage } from './render/stage.js'
 import { createTrack } from './render/track.js'
 import { character, lineup, portrait, stars } from './render/cast.js'
 import { ICONS } from './render/icons.js'
-import { unlockAudio } from './audio/context.js'
+import { canSound, unlockAudio } from './audio/context.js'
 import { createVoice } from './audio/voice.js'
 import { playDrum } from './audio/drums.js'
 import { playChime } from './audio/chime.js'
@@ -204,8 +204,9 @@ function hit(id, velocity, at = performance.now()) {
 }
 
 function hitUnderResult(id, at) {
-  if (goesOn(id, at, game.quietSince) && !$('next').hidden) return goOn()
-  game.quietSince = at
+  const after = onward.hit(game.quietSince, id, at)
+  game.quietSince = after.quietSince
+  if (after.onward && canGoOn()) goOn()
 }
 
 // Takes in what the rules answered.
@@ -371,7 +372,7 @@ const SHOW = {
     const current = game
     stage.point(...round.elements)
     renderDots(round.elements[0])
-    track.lay(round, PULSE)
+    track.lay(round, PULSE, game.level)
     // Its timers stop with it, when it is started over.
     current.round = round
     current.instruction = () => {
@@ -467,7 +468,7 @@ function showResult(won) {
   lookForUpdate()
   const current = game
   speak(`stars-${won}`).then((said) => {
-    if (!said || toldToGoOn || game !== current || $('next').hidden) return
+    if (!said || toldToGoOn || game !== current || !canGoOn()) return
     toldToGoOn = true
     speak('go-on')
   })
@@ -479,7 +480,8 @@ let toldToGoOn = false
 const nextLevel = (id) => LEVELS[LEVELS.findIndex((level) => level.id === id) + 1]
 
 // After the last challenge, a newer game may well have another.
-const renderNext = () => ($('next').hidden = !nextLevel(game.level.id) && !updater.ready)
+const canGoOn = () => Boolean(nextLevel(game.level.id)) || updater.ready
+const renderNext = () => ($('next').hidden = !canGoOn())
 
 function goOn() {
   if (updater.ready) return update({ after: game.level.id })
@@ -552,12 +554,13 @@ journal.flush()
 
 const updater = createUpdater()
 
-// Taken at once on a menu no one is busy with; during a challenge, on the way
-// to the next one.
+// Taken at once on a menu no one is busy with; under a result, on the way to the
+// next challenge. Nothing is fetched during one: the pulse must not stumble.
 async function lookForUpdate() {
+  if (game && !game.quietSince) return
   if (!(await updater.look())) return
   if (!game) return document.querySelector('dialog[open]') || update({})
-  if (game.quietSince) renderNext()
+  renderNext()
 }
 
 function update(resume) {
@@ -785,7 +788,7 @@ for (const [id, name] of [
 ]) {
   $(id).innerHTML = ICONS[name]
 }
-$('next').innerHTML = portrait(ONWARD, 60) + ICONS.next
+$('next').innerHTML = portrait(onward.ONWARD, 60) + ICONS.next
 $('logo').innerHTML = `<svg viewBox="-50 -42 100 84" width="92" height="78" aria-hidden="true"><g class="char" transform="translate(-10,6)">${character('kick', 0.55)}</g><g class="char" transform="translate(30,-20)">${character('hihat', 0.5)}</g></svg>`
 
 renderPlayers()
@@ -795,7 +798,6 @@ renderKit()
 const resume = read(RESUME_KEY, null, sessionStorage)
 forget(RESUME_KEY, sessionStorage)
 const upNext = resume?.after && nextLevel(resume.after)
-// A browser would stay silent until the glass is touched; the app does not.
-if (upNext && pairBluetooth) start(upNext)
 // Several on one device: the stars should go to the right one.
-else if (!resume && players.list.length > 1) openPlayers()
+if (!resume && players.list.length > 1) openPlayers()
+if (upNext && (await canSound()) && !game) start(upNext)
