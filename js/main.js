@@ -29,6 +29,9 @@ const NAME_AGAIN_MS = 2500
 const DEMO_STEP_MS = 700
 // How hard the pulse is played: under the child's own hits.
 const PULSE_VELOCITY = 70
+// The maker's own, which answers his home only: in the iOS app, which is no one
+// else's yet, every session goes there. In a browser, nothing leaves the device.
+const NOTEBOOK = 'https://shablagoo.online/carnet'
 // How often the notebook is sent, besides the end of every challenge.
 const NOTEBOOK_MS = 60_000
 
@@ -69,7 +72,10 @@ const midi = createMidiInput({
   },
 })
 
-const journal = createJournal({ about: () => ({ player: playing(players), kit: kit.names, midi: kit.status, learnt, stars: progress.stars }) })
+const journal = createJournal({
+  address: pairBluetooth ? NOTEBOOK : null,
+  about: () => ({ player: playing(players), kit: kit.names, midi: kit.status, learnt, stars: progress.stars }),
+})
 
 // ---------- Voice and bubble ----------
 
@@ -495,24 +501,6 @@ addEventListener('unhandledrejection', (event) => journal.note('error', { messag
 setInterval(journal.flush, NOTEBOOK_MS)
 journal.flush()
 
-function renderNotebook(failed = false) {
-  $('notebook-status').textContent = failed ? UI.notebook.failed : journal.isOn() ? UI.notebook.on : UI.notebook.off
-  $('notebook-off').hidden = !journal.isOn()
-}
-
-$('notebook').addEventListener('submit', async (event) => {
-  event.preventDefault()
-  const address = $('notebook-address')
-  if (!address.value.trim()) return
-  const linked = await journal.link(address.value)
-  if (linked) address.value = ''
-  renderNotebook(!linked)
-})
-$('notebook-off').addEventListener('click', async () => {
-  await journal.link('')
-  renderNotebook()
-})
-
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
@@ -694,6 +682,7 @@ $('kit-search').addEventListener('click', connectKit)
 if (pairBluetooth) {
   $('kit-search').hidden = true
   $('kit-bluetooth').hidden = false
+  $('notebook').hidden = false
   $('kit-pair').addEventListener('click', () => pairBluetooth())
 }
 $('kit-reset').addEventListener('click', () => {
@@ -704,7 +693,6 @@ $('open-settings').addEventListener('click', () => {
   firstGesture()
   $('settings').showModal()
   renderKit()
-  renderNotebook()
 })
 $('close-settings').addEventListener('click', () => $('settings').close())
 $('settings').addEventListener('close', () => {

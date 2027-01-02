@@ -628,11 +628,6 @@ button {
   color: var(--quiet);
 }
 
-.notebook {
-  display: flex;
-  gap: 10px;
-}
-
 .field {
   flex: 1;
   min-width: 0;
