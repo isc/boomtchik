@@ -586,7 +586,7 @@ setInterval(lookForUpdate, LOOK_MS)
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
-const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder, grid: ICONS.grid, place: ICONS.place, home: ICONS.place, read: ICONS.read, score: ICONS.score }
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder, grid: ICONS.grid, place: ICONS.place, home: ICONS.place, read: ICONS.read, score: ICONS.score, rock: ICONS.rock, concert: ICONS.concert }
 
 function card(level) {
   const open = isOpen(level, progress.stars)
