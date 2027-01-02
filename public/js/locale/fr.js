@@ -143,7 +143,7 @@ for (const e of DRUMS.map(element)) {
   LINES[`soft-${e.id}`] = about(e, 'happy', (n, name) => `Réveille ${n}, ${name}, tout doucement !`)
   LINES[`march-${e.id}`] = about(e, 'happy', (n) => `Marche avec Tchik : un coup sur ${n} à chaque pas !`)
   LINES[`echo-${e.id}`] = about(e, 'happy', (n) => `Écoute bien ${n}, puis réponds-lui pareil !`)
-  LINES[`tunnel-${e.id}`] = about(e, 'happy', (n) => `Attention, un tunnel ! Continue sans Tchik, sur ${n} !`)
+  LINES[`tunnel-${e.id}`] = about(e, 'happy', (n) => `Attention, un tunnel ! Tchik se tait, continue sur ${n} !`)
   LINES[`loud-${e.id}`] = about(e, 'excited', (n, name) => `Tape très fort sur ${n}, ${name} !`)
 }
 
