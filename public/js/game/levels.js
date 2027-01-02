@@ -16,7 +16,13 @@
 // for from a single black note; and bars read from the staff. Three elements at a
 // time, in the three spaces a child who reads the treble clef knows as fa, la and
 // do. `read` is told in beat.js, `staff` and `black`, how it is
-// written, in render/track.js.
+// written, in render/track.js. A concert ends it: what has been learnt, in one
+// piece.
+//
+// World 4, "Boom boom tchik": the first real rhythm, a layer at a time. The
+// hi-hat is now played by the child, on every beat, over the pulse; then the kick
+// is added, or the snare; then all three, faster and faster, and a concert. New to
+// the hands, each bar is heard first, and written on the staff all the while.
 //
 // `says` is the kind of voice line that gives a level's instruction, where
 // each element has its own (locale/fr.js); a round of world 2 names its line whole.
@@ -145,7 +151,7 @@ const BEAT = [
 
 // Who plays in a challenge in time: the pulse, and everyone it writes a note for.
 const inTime = (levels) =>
-  levels.map((level) => (level.rounds ? { ...level, elements: [PULSE, ...new Set(level.rounds.flatMap((round) => Object.keys(round.bars)))] } : level))
+  levels.map((level) => (level.rounds ? { ...level, elements: [...new Set([PULSE, ...level.rounds.flatMap((round) => Object.keys(round.bars))])] } : level))
 
 const SPACES = ['kick', 'floor', 'snare']
 const UPPER = ['tom2', 'tom1', 'hihat']
@@ -237,9 +243,67 @@ const SIGNS = [
       bars('score-black', 96, { snare: '..x...x...x.....', kick: ODD, crash: '..............x.' }),
     ],
   },
+  {
+    id: 'concert-1',
+    type: 'concert',
+    window: 150,
+    read: true,
+    staff: true,
+    rounds: [
+      bars('concert-signs', 84, { snare: EVEN, kick: ODD }),
+      bars('concert-signs', 84, { snare: '..xx......xx....', kick: ODD }),
+      bars('concert-signs', 88, { tom1: 'x.x.............', tom2: '....x.x.........', floor: '........x.x.x...' }),
+      bars('concert-signs', 88, { snare: '..x...x...xx....', kick: ODD, crash: '..............x.' }),
+    ],
+  },
 ]
 
-export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS].map(inTime)
+// Once a bar of four beats, and where the snare answers it.
+const FIRST = 'x.......x.......'
+const THIRD = '....x.......x...'
+const layered = (id, rounds) => ({ id, type: 'rock', window: 150, heard: true, staff: true, rounds })
+
+const ROCK = [
+  layered('rock-1', [
+    bars('rock-hihat', 96, { hihat: EVERY }),
+    bars('rock-kick', 92, { hihat: EVERY, kick: FIRST }),
+    bars('rock-kick', 92, { hihat: EVERY, kick: ODD }),
+    bars('rock-kick', 96, { hihat: EVERY, kick: ODD }),
+  ]),
+  layered('rock-2', [
+    bars('rock-snare', 92, { hihat: EVERY, snare: THIRD }),
+    bars('rock-snare', 92, { hihat: EVERY, snare: EVEN }),
+    bars('rock-snare', 96, { hihat: EVERY, snare: EVEN }),
+  ]),
+  layered('rock-3', [
+    bars('rock-three', 88, { hihat: EVERY, snare: THIRD, kick: FIRST }),
+    bars('rock-three', 88, { hihat: EVERY, snare: EVEN, kick: ODD }),
+    bars('rock-three', 92, { hihat: EVERY, snare: EVEN, kick: ODD }),
+  ]),
+  {
+    id: 'ladder-4',
+    type: 'ladder',
+    window: 120,
+    climb: 8,
+    staff: true,
+    rounds: Array(6).fill(bars('ladder-rock', 84, { hihat: EVERY, snare: EVEN, kick: ODD })),
+  },
+  {
+    id: 'concert-2',
+    type: 'concert',
+    window: 150,
+    read: true,
+    staff: true,
+    rounds: [
+      bars('concert-rock', 92, { hihat: EVERY, snare: EVEN, kick: ODD }),
+      bars('concert-rock', 92, { hihat: EVERY, snare: THIRD, kick: 'x.x.....x.x.....' }),
+      bars('concert-rock', 96, { hihat: EVERY, snare: EVEN, kick: ODD }),
+      bars('concert-rock', 96, { hihat: 'x.x.x.x.x.x.x...', snare: '..x...x...x.....', kick: 'x...x...x...x.x.', crash: '..............x.' }),
+    ],
+  },
+]
+
+export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS, ROCK].map(inTime)
 export const LEVELS = WORLDS.flat()
 
 // Free play, world 0: no goal, everyone awake.

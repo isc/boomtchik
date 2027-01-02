@@ -1,5 +1,5 @@
 // World 2, "Le battement": hitting in time, with a pulse that Tchik walks to,
-// and the written bars of world 3, "Les signes", played the same way.
+// and the bars of the worlds after it, written and layered, played the same way.
 // Every such challenge is made of rounds of one shape (levels.js):
 //
 //   says   the voice line that gives the instruction
@@ -102,7 +102,7 @@ export const progress = (state) => ({
   target: current(state) ? Object.keys(current(state).bars)[0] : null,
 })
 
-// The pulse's character among them: it is seen and heard, though not to be hit.
+// The pulse's character among them: it is seen and heard, even when not to be hit.
 export const awake = (state) => state.elements
 
 function timingOf(state, offset, beatMs, taken) {

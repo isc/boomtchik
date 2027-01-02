@@ -21,6 +21,8 @@ export const ICONS = {
   place: icon('<path d="M3.5 8h17M3.5 16h17"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>'),
   read: icon('<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>'),
   score: icon('<circle cx="7" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17" cy="15.5" r="2.6" fill="currentColor"/><path d="M9.6 17.5V6.5l10-2v11"/>'),
+  rock: icon('<ellipse cx="12" cy="12" rx="7.5" ry="2.8"/><path d="M4.5 12v5.5c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8V12M3.5 3.5 10 9.5M20.5 3.5 14 9.5"/>'),
+  concert: icon('<rect x="8.5" y="2.5" width="7" height="11" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>'),
   edit: icon('<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }

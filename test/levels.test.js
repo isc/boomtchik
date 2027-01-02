@@ -32,6 +32,10 @@ describe('levels', () => {
     }
   })
 
+  it('counts everyone once, the pulse too when it is to be played', () => {
+    for (const { id, elements } of LEVELS) expect(new Set(elements).size, id).toBe(elements.length)
+  })
+
   it('leaves the last half beat of a bar silent, where a round ends, and comes out of every tunnel', () => {
     for (const { rounds = [] } of LEVELS) {
       for (const { bars, quiet } of rounds) {

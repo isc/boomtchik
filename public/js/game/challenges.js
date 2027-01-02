@@ -22,4 +22,4 @@ import * as force from './force.js'
 import * as read from './read.js'
 import * as beat from './beat.js'
 
-export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat, duo: beat, tunnel: beat, ladder: beat, grid: beat, place: meet, home: beat, read, score: beat }
+export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat, duo: beat, tunnel: beat, ladder: beat, grid: beat, place: meet, home: beat, read, score: beat, rock: beat, concert: beat }
