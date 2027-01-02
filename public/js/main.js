@@ -3,7 +3,7 @@
 // are the pure modules under game/ — and turns their events into pictures
 // (render/stage.js) and voice (audio/voice.js).
 import { ELEMENTS, element } from './kit/elements.js'
-import { createNoteMap, learn, notesOf } from './kit/noteMap.js'
+import { createNoteMap, learn, noteOf, notesOf } from './kit/noteMap.js'
 import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
@@ -21,6 +21,8 @@ import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 // In free play, a character says its name again once it has been left alone
 // this long; hit in a row, it only jumps.
 const NAME_AGAIN_MS = 2500
+// From one hit to the next, when the game plays a sequence to remember.
+const DEMO_STEP_MS = 700
 
 const $ = (id) => document.getElementById(id)
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -36,10 +38,12 @@ let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
 // What is being played: { level, challenge, state, locked, instruction }.
 // `challenge` is the level's rules (game/challenges.js), absent in free play;
-// `locked` while a cheer or a result is on, when hits are not judged.
+// `locked` while a cheer, a demonstration or a result is on, when hits are not
+// judged; `instruction` is the function that gives the instruction again.
 let game = null
-// `lastHit`: the last hit the kit sent that was not crosstalk.
-const kit = { status: 'idle', names: [], lastNote: null, lastHit: null, learning: null }
+// `lastHeard`: the last hit as the kit sent it; `lastHit`: the last that was
+// not crosstalk, as the element it is.
+const kit = { status: 'idle', names: [], lastHeard: null, lastHit: null, learning: null }
 
 const pairBluetooth = bluetoothPairing()
 const midi = createMidiInput({
@@ -52,9 +56,11 @@ const midi = createMidiInput({
 
 // ---------- Voice and bubble ----------
 
+const showLine = (key) => ($('say').textContent = LINES[key].text)
+
 // Says a line and shows it. Resolves like voice.say: true once said in full.
 function speak(key) {
-  $('say').textContent = LINES[key].text
+  showLine(key)
   return voice.say(key)
 }
 
@@ -63,19 +69,56 @@ function speak(key) {
 // (audio suspended by the system, network stalled) does not hold the game.
 const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(3000)]), pause(600)])
 
-function instruct(key) {
-  game.instruction = key
-  return speak(key)
+// Gives an instruction, and keeps it to be given again.
+function instruct(give) {
+  game.instruction = give
+  return give()
+}
+const instructAgain = () => hold(game.instruction)
+
+// Nothing is judged while `show` runs: a promise it returns holds the hits —
+// those of a stick that joins in, or of a module that would send back the
+// notes it is given. Over, the challenge stays locked under its result.
+async function hold(show) {
+  const current = game
+  current.locked = true
+  await show()
+  current.locked = current.challenge?.progress(current.state).target === null
+}
+
+// ---------- The game plays ----------
+
+// Sounds an element: the module does, with the sound the pad has, or the page
+// when there is none.
+function sound(id) {
+  if (!midi.play(noteOf(learnt, id))) playDrum(id)
+}
+
+async function soundOut(id) {
+  sound(id)
+  await pause(500)
+}
+
+async function demonstrate(sequence) {
+  const current = game
+  for (const id of sequence) {
+    sound(id)
+    stage.react(id)
+    stage.cheer(id)
+    await pause(DEMO_STEP_MS)
+    if (game !== current) return
+  }
+  speak('your-turn')
 }
 
 // ---------- Hits ----------
 
 // A hit, wherever it came from: a pad, a finger on the glass, a key.
-function hit(id) {
+function hit(id, velocity) {
   if (!game) return
   if (!game.challenge) return freeHit(id)
   if (game.locked) return
-  const { state, events } = game.challenge.hit(game.state, id)
+  const { state, events } = game.challenge.hit(game.state, id, velocity)
   game.state = state
   // Kept at once: the child may leave before the last cheer is over.
   const done = events.find((event) => event.type === 'done')
@@ -107,7 +150,7 @@ function setLearnt(next) {
 
 function onMidi(event, at) {
   if (event.type !== 'hit') return
-  kit.lastNote = event.note
+  kit.lastHeard = event
   if (kit.learning) {
     setLearnt(learn(learnt, event.note, kit.learning))
     kit.learning = null
@@ -121,7 +164,7 @@ function onMidi(event, at) {
   const echo = isCrosstalk(kit.lastHit, heard)
   if (!echo) {
     kit.lastHit = heard
-    return hit(id)
+    return hit(id, event.velocity)
   }
   // Free play shows every pad that moved, but only the one struck says its
   // name; a challenge judges only that one.
@@ -143,13 +186,13 @@ addEventListener('keydown', (event) => {
 // question is asked. The child can leave during any wait: a handler that goes on
 // after one checks that its game is still the one being played.
 const SHOW = {
-  // meet
+  // meet; repeat counts the same way
   present({ target, of }) {
     stage.setAwake(game.challenge.awake(game.state))
     stage.point(target)
     stage.setCount(target, 0, of)
     renderDots(target)
-    instruct(`${game.level.says}-${target}`)
+    instruct(() => void speak(`${game.level.says}-${target}`))
   },
   count({ element: id, count, of }) {
     stage.react(id)
@@ -165,10 +208,10 @@ const SHOW = {
     if (game === current) stage.reset()
   },
   // find
-  ask({ target }) {
+  ask({ target, force }) {
     stage.point(null)
     renderDots()
-    instruct(`${game.level.says}-${target}`)
+    instruct(() => void speak(`${force ?? game.level.says}-${target}`))
   },
   async correct({ element: id }) {
     stage.react(id)
@@ -176,12 +219,38 @@ const SHOW = {
     await speakThrough(pick(PRAISES))
   },
   hint: ({ target }) => stage.point(target),
-  // both: the element hit names itself, then the instruction comes back
+  // ear
+  async listen({ target }) {
+    const current = game
+    stage.point(null)
+    renderDots()
+    if (opening()) await speakThrough('listen')
+    else showLine('listen')
+    if (game === current) await instruct(() => soundOut(target))
+  },
+  // force
+  force({ element: id, force }) {
+    stage.react(id)
+    speak(force === 'soft' ? 'softer' : 'louder')
+  },
+  // repeat
+  async demo({ sequence, again }) {
+    const current = game
+    stage.reset()
+    renderDots()
+    if (again || opening()) await speakThrough(again ? 'again' : 'watch')
+    if (game === current) await instruct(() => demonstrate(sequence))
+  },
+  async slip({ element: id }) {
+    stage.refuse(id)
+    await pause(400)
+  },
+  // all: the element hit names itself, then the instruction comes back
   wrong({ element: id, hinted }) {
     stage.react(id)
     const current = game
     speak(`intro-${id}`).then((said) => {
-      if (said && game === current && !current.locked) speak(hinted ? 'hint' : current.instruction)
+      if (said && game === current && !current.locked) hinted ? speak('hint') : instructAgain()
     })
   },
   asleep: ({ element: id }) => stage.refuse(id),
@@ -193,16 +262,18 @@ const SHOW = {
 }
 
 // Hits wait while events are shown: no answer is judged during a cheer.
-async function play(events) {
+function play(events) {
   const current = game
-  current.locked = true
-  for (const event of events) {
-    if (game !== current) return
-    await SHOW[event.type](event)
-  }
-  // Over, the challenge stays locked under its result.
-  current.locked = current.challenge.progress(current.state).target === null
+  return hold(async () => {
+    for (const event of events) {
+      if (game !== current) return
+      await SHOW[event.type](event)
+    }
+  })
 }
+
+// Whether the challenge is on its first question, the one it explains itself at.
+const opening = () => game.challenge.progress(game.state).index === 0
 
 function start(level) {
   firstGesture()
@@ -216,7 +287,7 @@ function start(level) {
   if (!challenge) {
     stage.setAwake(level.elements)
     renderDots()
-    instruct('welcome')
+    instruct(() => void speak('welcome'))
     return
   }
   const created = challenge.create(level)
@@ -288,13 +359,16 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- Menu ----------
 
+// What sets two challenges with the same band apart, for who does not read.
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force }
+
 function renderMenu() {
   $('cards').innerHTML = MENU
     .map((level) => {
       const open = isOpen(level, progress.stars)
       const title = levelTitle(level)
       const best = level.type === 'free' ? '' : `<span class="card-stars">${stars(progress.stars[level.id] ?? 0, 26)}</span>`
-      const badge = level.type === 'find' ? `<span class="card-badge">?</span>` : ''
+      const badge = BADGES[level.type] ? `<span class="card-badge">${BADGES[level.type]}</span>` : ''
       return (
         `<button class="card card-${level.type}" data-level="${level.id}" ${open ? '' : 'disabled'} aria-label="${title}${open ? '' : ` — ${UI.locked}`}">` +
         `<span class="card-cast">${lineup(level.elements)}${badge}</span>` +
@@ -304,6 +378,9 @@ function renderMenu() {
       )
     })
     .join('')
+  // Further down than the first screen, once a few are done.
+  const upNext = LEVELS.find((level) => !progress.stars[level.id])
+  if (upNext) $('cards').querySelector(`[data-level="${upNext.id}"]`).scrollIntoView({ block: 'nearest' })
 }
 
 $('cards').addEventListener('click', (event) => {
@@ -333,11 +410,12 @@ function renderKitStatus() {
           : pairBluetooth
             ? UI.kit.noneToPair
             : UI.kit.none
-  const heard = kit.lastNote === null ? '' : noteMap.get(kit.lastNote)
-  const last =
-    kit.lastNote === null
-      ? ''
-      : `<p class="kit-last">${UI.kit.lastNote} <strong>${kit.lastNote}</strong> → ${heard ? `${element(heard).nick}, ${NAMES[heard]}` : UI.kit.unknownNote}</p>`
+  let last = ''
+  if (kit.lastHeard) {
+    const { note, velocity } = kit.lastHeard
+    const id = noteMap.get(note)
+    last = `<p class="kit-last">${UI.kit.lastNote} <strong>${note}</strong>, ${UI.kit.velocity} <strong>${velocity}</strong> → ${id ? `${element(id).nick}, ${NAMES[id]}` : UI.kit.unknownNote}</p>`
+  }
   $('kit-status').innerHTML = `<p>${status}</p>${last}`
 }
 
@@ -349,6 +427,7 @@ function renderPads() {
       `<li class="pad${waiting ? ' pad-waiting' : ''}">` +
       `<svg viewBox="-30 -30 60 60" width="44" height="44" aria-hidden="true"><g class="char">${character(e.id, 0.42)}</g></svg>` +
       `<span class="pad-name"><strong>${e.nick}</strong> ${NAMES[e.id]}<small>${UI.kit.notes} ${notesOf(noteMap, e.id).join(', ') || '—'}</small></span>` +
+      `<button class="round round-small" data-listen="${e.id}" aria-label="${UI.kit.listen} ${e.nick}">${ICONS.speaker}</button>` +
       `<button class="pill" data-learn="${e.id}">${waiting ? UI.kit.waiting : UI.kit.learn}</button>` +
       `</li>`
     )
@@ -356,6 +435,8 @@ function renderPads() {
 }
 
 $('pads').addEventListener('click', (event) => {
+  const heard = event.target.closest('[data-listen]')?.dataset.listen
+  if (heard) return sound(heard)
   const id = event.target.closest('[data-learn]')?.dataset.learn
   if (!id) return
   kit.learning = kit.learning === id ? null : id
@@ -387,7 +468,7 @@ $('settings').addEventListener('close', () => {
 
 $('home').addEventListener('click', showMenu)
 $('result-home').addEventListener('click', showMenu)
-$('replay').addEventListener('click', () => game?.instruction && !game.locked && speak(game.instruction))
+$('replay').addEventListener('click', () => game?.instruction && !game.locked && instructAgain())
 $('again').addEventListener('click', () => start(game.level))
 $('next').addEventListener('click', () => start(nextLevel(game.level)))
 

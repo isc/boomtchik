@@ -6,9 +6,10 @@ the bass drum, Tak the snare, Tchik the hi-hat. The kit answers: hit a pad and
 its character jumps and says who it is.
 
 **Status: a first playable prototype.** World 1, "Qui est qui ?", teaches the
-names of the eight elements: free play, meeting the band three at a time, then
-"Tape sur…" where the voice names an element and the child finds it. Timing,
-the drum staff and songs come next; the whole plan is in
+names of the eight elements: free play, meeting the band three at a time,
+"Tape sur…" where the voice names an element and the child finds it, then
+finding them by ear, repeating a sequence from memory, and hitting soft or
+loud. Timing, the drum staff and songs come next; the whole plan is in
 [docs/conception.md](docs/conception.md) (in French, like the game).
 
 ## Playing

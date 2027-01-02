@@ -20,9 +20,12 @@ describe('voice clips', () => {
       expect(NAMES[id]).toBeTruthy()
       expect(LINES[`intro-${id}`]).toBeTruthy()
     }
-    for (const level of LEVELS) for (const id of level.elements) expect(LINES[`${level.says}-${id}`], `${level.says}-${id}`).toBeTruthy()
+    for (const level of LEVELS) {
+      const kinds = level.type === 'force' ? ['soft', 'loud'] : level.says ? [level.says] : []
+      for (const kind of kinds) for (const id of level.elements) expect(LINES[`${kind}-${id}`], `${kind}-${id}`).toBeTruthy()
+    }
     expect(PRAISES.length).toBeGreaterThan(1)
-    for (const key of ['welcome', 'hint', 'stars-1', 'stars-2', 'stars-3']) expect(LINES[key]).toBeTruthy()
+    for (const key of ['welcome', 'hint', 'listen', 'watch', 'again', 'your-turn', 'softer', 'louder', 'stars-1', 'stars-2', 'stars-3']) expect(LINES[key]).toBeTruthy()
   })
 
   it('asks aloud for as many hits as a meeting counts', () => {

@@ -23,9 +23,12 @@ describe('levels', () => {
       const challenge = CHALLENGES[level.type]
       const { state, events } = challenge.create(level)
       expect(events).toHaveLength(1)
-      expect(challenge.progress(state)).toMatchObject({ index: 0, target: events[0].target })
-      expect(challenge.awake(state)).toContain(events[0].target)
-      expect(challenge.hit(state, events[0].target).events.length).toBeGreaterThan(0)
+      const { index, total, target } = challenge.progress(state)
+      expect(index).toBe(0)
+      expect(total).toBeGreaterThan(0)
+      expect(events[0].target ?? events[0].sequence[0]).toBe(target)
+      expect(challenge.awake(state)).toContain(target)
+      expect(challenge.hit(state, target).events.length).toBeGreaterThan(0)
     }
   })
 

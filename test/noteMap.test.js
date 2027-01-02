@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNoteMap, learn, notesOf, DEFAULT_NOTES } from '../public/js/kit/noteMap.js'
+import { createNoteMap, learn, notesOf, DEFAULT_NOTES, noteOf } from '../public/js/kit/noteMap.js'
 import { ELEMENT_IDS } from '../public/js/kit/elements.js'
 
 describe('note map', () => {
@@ -29,5 +29,18 @@ describe('note map', () => {
   it('reads learnt notes back from storage, where keys are strings', () => {
     const map = createNoteMap(JSON.parse(JSON.stringify(learn({}, 61, 'crash'))))
     expect(map.get(61)).toBe('crash')
+  })
+})
+
+describe('noteOf', () => {
+  it('plays a pad back by its main zone, or by the note it was taught with', () => {
+    expect(noteOf({}, 'kick')).toBe(36)
+    expect(noteOf({ 60: 'kick' }, 'kick')).toBe(60)
+  })
+
+  it('leaves a default note to the element it was given to', () => {
+    const learnt = { 49: 'ride', 51: 'crash' }
+    expect(noteOf(learnt, 'ride')).toBe(49)
+    expect(noteOf({ 49: 'ride' }, 'crash')).toBe(55)
   })
 })

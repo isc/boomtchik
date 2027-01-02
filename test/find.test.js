@@ -53,7 +53,10 @@ describe('find', () => {
       expect(events.some((e) => e.type === 'hint')).toBe(i === HINT_AFTER)
     }
     ;({ state, events } = play(state, other))
-    expect(events).toEqual([{ type: 'wrong', element: other, hinted: true }])
+    expect(events).toEqual([
+      { type: 'wrong', element: other, hinted: true },
+      { type: 'hint', target },
+    ])
     ;({ state, events } = play(state, target))
     expect(events[0]).toEqual({ type: 'correct', element: target, firstTry: false })
   })

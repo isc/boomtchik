@@ -144,6 +144,18 @@ les cymbales.
 6. **Les secrets** — le charleston qui s'ouvre et se ferme au pied, la cymbale qu'on
    étouffe à la main.
 
+Les défis 1 à 5 sont en place. Choix faits en les écrivant :
+
+- **« Qui a joué ? »** n'a pas de rideau : rien ne bouge à l'écran quand l'élément sonne,
+  ce qui suffit à ne pas le trahir. À trois, puis à six, sans le tom 2 ni la ride, trop
+  proches du tom 1 et de la crash.
+- **« Jacques a dit »** : un coup à côté fait réécouter la suite et la reprendre au début ;
+  après deux, chaque élément est montré à son tour. Deux coups de suite sur le même pad
+  sont pris pour un rebond de la baguette : aucune suite ne répète un élément.
+- **Fort et doux** : doux jusqu'à une force MIDI de 55, fort à partir de 85 (valeurs de
+  départ, à régler avec lui). Chaque essai raté rapproche la limite de 15, pour que
+  personne ne reste bloqué. Sur les fûts seulement.
+
 ### Monde 2 — « Le battement » (la pulsation, avant de lire)
 
 1. **Marcher au pas** — un seul élément, sur chaque temps, avec un repère visuel qui
@@ -399,6 +411,7 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
    huit, avec voix, étoiles et fin de défi. Jouable dans Chrome sur ordinateur ou
    Android, kit branché en USB, et sans kit.
 3. **L'enveloppe iOS**, pour jouer sur iPad ou iPhone en Bluetooth.
+   Entre-temps, **la suite du monde 1** : à l'oreille, de mémoire, fort et doux.
 4. **Le monde 2** — moteur de timing, réglage du retard, échelle de tempo, tunnel.
 5. **Le journal du parent**, la série de jours, la séance du jour.
 6. **Les mondes 3 à 5** — grille, portée, premier rythme, chansons.
@@ -411,6 +424,10 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
   ouvert/fermé/pied) ;
 - la version du module (≥ 1.01 pour le MIDI sans fil) ;
 - MIDI et audio Bluetooth **en même temps** par le BT-DUAL, et le retard réel de l'audio ;
+- le module joue-t-il bien les notes qu'on lui envoie (réglages, bouton haut-parleur de
+  chaque pad) ? « Qui a joué ? » et « Jacques a dit » en dépendent ;
+- la force d'un coup doux et d'un coup fort de l'enfant (réglages, « force » de la
+  dernière note reçue) ;
 - l'étouffement des cymbales du TD-02K (envoie-t-il bien la pression polyphonique ?) ;
 - Chrome sur Android voit-il le BT-DUAL en Bluetooth MIDI, ou faut-il le câble USB ?
 

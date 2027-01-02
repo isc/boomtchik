@@ -9,7 +9,7 @@
 // "happy" is the narrator, "excited" the characters and the cheers.
 // `scripts/generate-voice.mjs` records one clip per line into voice/fr/, named
 // by the line's key.
-import { ELEMENTS, element } from '../kit/elements.js'
+import { ELEMENTS, DRUMS, element } from '../kit/elements.js'
 
 // With the article, as a sentence takes them.
 export const NAMES = {
@@ -39,6 +39,11 @@ export const UI = {
     'find-2': 'Tape sur… à six',
     'find-3': 'Tape sur… toute la bande',
     'find-real': 'Les vrais noms',
+    'ear-1': 'Qui a joué ? À trois',
+    'ear-2': 'Qui a joué ? À six',
+    'repeat-1': 'Jacques a dit… à trois',
+    'repeat-2': 'Jacques a dit… toute la bande',
+    'force-1': 'Fort et doux',
   },
   kit: {
     none: 'Aucune batterie détectée. Branche-la en USB ou en Bluetooth, puis touche « Chercher ».',
@@ -47,6 +52,8 @@ export const UI = {
     refused: 'Le navigateur a refusé l’accès au MIDI. Autorise-le pour ce site, puis touche « Chercher ».',
     connected: 'Batterie branchée :',
     lastNote: 'Dernière note reçue :',
+    velocity: 'force',
+    listen: 'Écouter',
     unknownNote: 'aucun élément — apprends ce pad ci-dessous',
     learn: 'Apprendre',
     waiting: 'Tape sur le pad…',
@@ -69,6 +76,12 @@ const about = (e, mood, write) => ({ text: write(e.nick, NAMES[e.id]), say: sayT
 export const LINES = {
   welcome: { text: 'Tape partout pour réveiller la bande !', say: 'Tapp partout pour réveiller la bande !', mood: 'happy' },
   hint: { text: 'Regarde bien, c’est celui qui saute !', mood: 'happy' },
+  listen: { text: 'Écoute bien : qui a joué ?', mood: 'happy' },
+  watch: { text: 'Regarde bien, puis refais pareil !', mood: 'happy' },
+  again: { text: 'On regarde encore une fois !', mood: 'happy' },
+  'your-turn': { text: 'À toi de jouer !', mood: 'excited' },
+  softer: { text: 'Encore plus doux, tout doucement !', mood: 'happy' },
+  louder: { text: 'Encore plus fort, vas-y !', mood: 'excited' },
   'praise-1': { text: 'Bravo !', mood: 'excited' },
   'praise-2': { text: 'Super !', mood: 'excited' },
   'praise-3': { text: 'Oui, c’est ça !', mood: 'excited' },
@@ -83,6 +96,11 @@ for (const e of ELEMENTS) {
   LINES[`meet-${e.id}`] = about(e, 'happy', (n, name) => `Voici ${n}, ${name}. Tape dessus trois fois !`)
   LINES[`find-${e.id}`] = about(e, 'happy', (n, name) => `Tape sur ${n}, ${name} !`)
   LINES[`real-${e.id}`] = about(e, 'happy', (_, name) => `Tape sur ${name} !`)
+}
+
+for (const e of DRUMS.map(element)) {
+  LINES[`soft-${e.id}`] = about(e, 'happy', (n, name) => `Réveille ${n}, ${name}, tout doucement !`)
+  LINES[`loud-${e.id}`] = about(e, 'excited', (n, name) => `Tape très fort sur ${n}, ${name} !`)
 }
 
 export const PRAISES = Object.keys(LINES).filter((key) => key.startsWith('praise-'))

@@ -69,13 +69,13 @@ kit ──CoreMIDI──▶ MIDIBridge.swift ──evaluateJavaScript──▶ w
   delivers a message to its input port.
 - JS → native: `webkit.messageHandlers.midiBridge` carries `{type: 'ready'}`
   (asks for the port list), `{type: 'pair'}` (open the pairing sheet) and
-  `{type: 'send', id, data}` (MIDI output — nothing in the game sends yet; it
-  is there for the click and the demonstrations the module will play).
+  `{type: 'send', id, data}` (MIDI output: the game has the module play the
+  elements to recognise and the sequences to repeat).
 - The shim exposes the pairing as `window.__boomtchikMIDI.pairBluetooth()`,
   and its presence is the one thing the game knows about the app
   (`bluetoothPairing` in `public/js/midi/input.js`): it shows « Appairer en
-  Bluetooth » in the settings, in place of « Chercher ». The user agent could not say — an iPad claims
-  to be a Macintosh.
+  Bluetooth » in the settings, in place of « Chercher ». The user
+  agent could not say — an iPad claims to be a Macintosh.
 
 ### When a hit happened
 
@@ -218,8 +218,8 @@ simulator.
   headphones.
 - **Latency and the timestamps**: that the time CoreMIDI gives a Bluetooth hit
   is the time it was played, and how late a hit is seen and heard.
-- **MIDI output** to the module: nothing in the game sends yet, so nothing
-  has gone through `send`.
+- **MIDI output**: that the module plays the notes it is sent. In the settings,
+  the speaker button of each pad sends one.
 - **The sound with the iPad on silent.** WebKit plays Web Audio — the voice,
   the chimes — as ambient sound, which silent mode mutes. If the game is mute
   with the bell crossed out, that is why; the fix is on the page

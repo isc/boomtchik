@@ -18,8 +18,9 @@ export function createMidiInput({ onEvent, onChange }) {
   // every hit would be heard twice.
   let asking = null
 
-  const names = () =>
-    access ? [...access.inputs.values()].filter((input) => input.state !== 'disconnected').map((input) => input.name || 'MIDI') : []
+  // `kind`: 'inputs' or 'outputs'.
+  const connected = (kind) => (access ? [...access[kind].values()].filter((port) => port.state !== 'disconnected') : [])
+  const names = () => connected('inputs').map((input) => input.name || 'MIDI')
 
   function bind() {
     for (const input of access.inputs.values()) {
@@ -49,5 +50,17 @@ export function createMidiInput({ onEvent, onChange }) {
     return 'ok'
   }
 
-  return { connect }
+  // Has the module play one of its sounds, into the player's headphones: a
+  // drum note, on the channel drums have, let go as a pad would. False when
+  // there is no one to play it.
+  function play(note, velocity = 100) {
+    const outputs = connected('outputs')
+    for (const output of outputs) {
+      output.send([0x99, note, velocity])
+      setTimeout(() => output.send([0x89, note, 64]), 100)
+    }
+    return outputs.length > 0
+  }
+
+  return { connect, play }
 }

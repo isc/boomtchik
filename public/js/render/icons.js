@@ -9,5 +9,8 @@ export const ICONS = {
   again: icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.5-5.6"/><path d="M4 4.5v4.5h4.5"/>'),
   next: icon('<path d="M5 12h13M12.5 6l6 6-6 6"/>'),
   lock: icon('<rect x="5.5" y="11" width="13" height="9" rx="2.5" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'),
+  // what a challenge plays on, on its menu card
+  repeat: icon('<path d="M4 9h13M13.5 5.5 17 9l-3.5 3.5"/><path d="M20 15H7M10.5 11.5 7 15l3.5 3.5"/>'),
+  force: icon('<circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="15.5" cy="12" r="5.5" fill="currentColor"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }
