@@ -178,6 +178,22 @@ button {
   font-size: 18px;
 }
 
+/* Too narrow for one row: the title goes under the buttons, which used to cover it. */
+@media (max-width: 600px) {
+  .menu-head {
+    flex-wrap: wrap;
+  }
+
+  .menu-head div {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .who {
+    margin-left: auto;
+  }
+}
+
 /* On a phone, the face is enough. */
 @media (max-width: 480px) {
   .who {
