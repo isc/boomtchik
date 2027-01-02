@@ -4,8 +4,8 @@
 // No service worker: the app's webview has none without being built again. The
 // browser's own cache would hand back files up to ten minutes old, some of one
 // version and some of another, so every file this page is made of is asked for
-// anew first — but for the voice, which is most of the weight and comes back by
-// itself as the page opens. Once `ready`, a reload is all it takes: the page's to
+// anew first — but for the voice and the songs, which are most of the weight and come
+// back by themselves. Once `ready`, a reload is all it takes: the page's to
 // do, when nothing is being played.
 import { VERSION } from './version.js'
 
@@ -14,6 +14,7 @@ export const LOOK_MS = 60_000
 
 const VERSION_FILE = new URL('version.js', import.meta.url).href
 const ROOT = new URL('..', import.meta.url).href
+const SOUNDS = [`${ROOT}voice/`, `${ROOT}songs/`]
 
 // Past the browser's cache, which keeps the answer. A file of this version may be
 // gone from the next one.
@@ -25,7 +26,7 @@ async function anew(url) {
 
 const loaded = () => {
   const files = performance.getEntriesByType('resource').map((entry) => entry.name)
-  return [ROOT, ...files.filter((url) => url.startsWith(ROOT) && !url.startsWith(`${ROOT}voice/`))]
+  return [ROOT, ...files.filter((url) => url.startsWith(ROOT) && !SOUNDS.some((folder) => url.startsWith(folder)))]
 }
 
 export function createUpdater({ version = VERSION, get = anew, files = loaded, now = Date.now } = {}) {

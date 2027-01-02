@@ -43,6 +43,11 @@ before adding a world or changing how the game speaks to the child.
   What the page would lose in a reload has to be kept first.
 - **A bar is written in `render/track.js`**, as a grid or on the staff; the staff's
   places and engraving are in `render/staff.js`, after §5 of `docs/conception.md`.
+- **The band's songs are written as notes** (`scripts/songs/`), rendered by `npm run
+  songs` (fluidsynth and ffmpeg, no key needed) into an mp3 per instrument, committed.
+  They sound from this device, late on the kit: `audio/band.js` starts them ahead by
+  what the soundcheck measured (`game/tune.js`), and finds the music in a file by the
+  click before it, since decoders disagree on an mp3's first silence.
 - **The iOS app (`ios/`) loads the site**, and stands in for the two things
   WebKit lacks with injected scripts — Web MIDI, the wake lock — tested in
   `test/` like any rule. The game knows one thing about it, `bluetoothPairing`

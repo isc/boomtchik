@@ -64,8 +64,11 @@ export function createTrack(root) {
   const counting = (y) =>
     Array.from({ length: COUNT_IN }, (_, i) => `<g class="track-count" transform="translate(${x(i - COUNT_IN)},${y})"><circle r="18"/><text y="8">${i + 1}</text></g>`).join('')
 
-  // One every four beats, and one at the end.
-  const barlines = (beats) => Array.from({ length: beats / 4 }, (_, i) => barline(i === beats / 4 - 1 ? WIDTH - 2 : x(i * 4 + 3.5))).join('')
+  // Where a bar of four beats ends and the next one starts.
+  const between = (beats) => Array.from({ length: Math.ceil(beats / 4) - 1 }, (_, i) => x(i * 4 + 3.5))
+  const barlines = (beats) => [...between(beats), WIDTH - 2].map(barline).join('')
+  // On the grid, for a long stretch to be counted at a glance.
+  const fences = (beats, rows) => (beats > 8 ? between(beats).map((at) => `<path class="track-fence" d="M${at} ${GROUND - 20}V${pathY(rows, rows.at(-1)) + 20}"/>`).join('') : '')
 
   // From the grid, which fades, to the staff, which comes out under the notes.
   function glide(rows) {
@@ -82,8 +85,8 @@ export function createTrack(root) {
     // stretch of it under a tunnel, if any. On a `staff` (or gliding to it from the
     // grid: 'glide'), in colour or in `black`, all its notes are there to be read.
     // On the grid too, unless the bar is to be `heard` first: each then comes
-    // with its sound.
-    lay({ beats, elements, notes, heard, quiet }, walkerId, { staff, black } = {}) {
+    // with its sound. A bar that `follows` another is not counted in.
+    lay({ beats, elements, notes, heard, quiet, follows }, walkerId, { staff, black } = {}) {
       const left = staff ? CLEF : MARGIN
       const step = (WIDTH - MARGIN - left) / beats
       const height = staff ? STAFF_HEIGHT : GROUND + (elements.length - 1) * ROW + 26
@@ -94,14 +97,14 @@ export function createTrack(root) {
       const stone = ({ beat, element: id }) => `<circle class="track-stone" r="${n(Math.min(Number.isInteger(beat) ? 15 : 11, step * 0.34))}" stroke="${element(id).color}"/>`
       drawNote = (note) => placed(note, x, y, staff ? head(note.element) : stone(note))
 
-      const grid = staff && !glides ? '' : `<g class="track-grid">${paths(elements, beats, x)}</g>`
+      const grid = staff && !glides ? '' : `<g class="track-grid">${paths(elements, beats, x)}${fences(beats, elements)}</g>`
       const page = `<rect class="staff-page" x="2" y="${PAGE_TOP}" width="${WIDTH - 4}" height="${height - PAGE_TOP - 2}" rx="18"/>`
       const written = staff ? `${page}<g class="staff-lines">${lines(WIDTH)}${barlines(beats)}${clef}${signature}</g><g class="staff-stems">${engrave(notes, beats, x)}</g>` : ''
       const arch = quiet && { left: x(quiet[0] - 0.5), right: x(quiet[1] - 0.5) }
       show(
         staff ? `track-staff${black ? ' staff-black' : ''}` : '',
         `${-COUNT_WIDTH} 0 ${COUNT_WIDTH + WIDTH} ${height}`,
-        counting(stand + STAND) +
+        (follows ? '' : counting(stand + STAND)) +
           grid +
           written +
           `<g class="track-stones">${staff || !heard ? notes.map(drawNote).join('') : ''}</g>` +
@@ -109,7 +112,7 @@ export function createTrack(root) {
           `<g class="track-walker char">${character(walkerId, 0.42)}</g>` +
           (arch ? `<path class="track-tunnel" d="M${arch.left} ${height - 2}V12Q${arch.left} -20 ${arch.left + 32} -20H${arch.right - 32}Q${arch.right} -20 ${arch.right} 12V${height - 2}Z"/>` : ''),
       )
-      walker.style.transform = walkerAt(x(heard ? 0 : -COUNT_IN))
+      walker.style.transform = walkerAt(x(heard || follows ? 0 : -COUNT_IN))
       if (glides) glide(elements)
     },
     // A single note on a short staff; `black`, its colour does not say whose it is.

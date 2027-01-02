@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LEVELS, isOpen } from '../public/js/game/levels.js'
+import { LEVELS, isOpen, nextLevel } from '../public/js/game/levels.js'
 import { CHALLENGES } from '../public/js/game/challenges.js'
 import { ELEMENT_IDS } from '../public/js/kit/elements.js'
 import { withStars } from '../public/js/store/progress.js'
@@ -52,6 +52,22 @@ describe('levels', () => {
     expect(isOpen(LEVELS[0], {})).toBe(true)
     expect(isOpen(LEVELS[1], {})).toBe(false)
     expect(isOpen(LEVELS[1], { 'meet-1': 1 })).toBe(true)
+  })
+
+  it('opens the band early, once what it takes is known', () => {
+    const level = (id) => LEVELS.find((each) => each.id === id)
+    expect(isOpen(level('tune-1'), {})).toBe(false)
+    expect(isOpen(level('tune-1'), { 'ladder-3': 1 })).toBe(true)
+    expect(isOpen(level('band-2'), { 'band-1': 3 })).toBe(false)
+    expect(isOpen(level('band-2'), { 'band-1': 3, 'rock-3': 1 })).toBe(true)
+    for (const { after = [] } of LEVELS) for (const id of after) expect(level(id), id).toBeTruthy()
+  })
+
+  it('goes on to the next level, or to the first one left while that is closed', () => {
+    const done = Object.fromEntries(LEVELS.slice(0, LEVELS.findIndex(({ id }) => id === 'score-3')).map(({ id }) => [id, 3]))
+    expect(nextLevel('meet-1', done).id).toBe('find-1')
+    expect(nextLevel('band-1', { ...done, 'tune-1': 1, 'band-1': 2 }).id).toBe('score-3')
+    expect(nextLevel(LEVELS.at(-1).id, Object.fromEntries(LEVELS.map(({ id }) => [id, 1])))).toBe(undefined)
   })
 })
 

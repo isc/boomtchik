@@ -63,7 +63,7 @@ const seconds = (ms) => `${Math.round(ms / 1000)} s`
 // The events told below, or that say nothing more than the stars do. Any other is
 // counted under its own name: a new kind of challenge is not passed over.
 const TOLD = new Set(
-  'ask listen read present wrong slip force hint asleep astray round struck unsteady onward done count met correct demo along eager tempo'.split(' '),
+  'ask listen read present wrong slip force hint asleep astray round struck unsteady onward done count met correct demo along eager tempo band finale tuned'.split(' '),
 )
 
 // One game in a few lines.
@@ -92,6 +92,8 @@ export function sumUp({ level, from, to, notes, done }) {
   const early = of('along').filter((event) => event.before).length
   tell('hit while being counted in, or listening', early ? [early] : [])
   tell('rounds played again', count(of('unsteady').map((event) => event.why)))
+  tell('band', of('band').map((event) => event.players))
+  tell('band heard late by', of('tuned').map((event) => `${event.delay} ms`))
   tell('rounds given up', of('onward').length ? [of('onward').length] : [])
   if (done?.offset != null) tell('usual offset', [`${Math.round(done.offset)} ms`])
 

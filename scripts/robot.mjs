@@ -3,7 +3,8 @@
 // three stars, and once clumsily, which must end too. Fails on a challenge that
 // does not end, an error in the page, a file that does not load, a page that
 // overflows, a notebook that is not sent, or a hit under the result that does not
-// do its work: the kick goes on, the snare plays again.
+// do its work: the kick goes on, the snare plays again; or a soundcheck that does not
+// find how late the band is heard.
 //
 //   npm run robot                    # everything, in a minute or two
 //   npm run robot -- duo-1 tunnel-1  # these only
@@ -13,7 +14,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { webkit } from 'playwright'
 import { serve } from './serve.mjs'
-import { LEVELS } from '../public/js/game/levels.js'
+import { LEVELS, nextLevel } from '../public/js/game/levels.js'
 import { AGAIN, NEXT } from '../public/js/game/choice.js'
 
 const SPEED = 3
@@ -54,6 +55,7 @@ function hurry(speed) {
 async function play(level, clumsy) {
   const wrong = []
   const name = `${level.id}${clumsy ? '-clumsy' : ''}`
+  const stars = Object.fromEntries(LEVELS.slice(0, LEVELS.indexOf(level)).map(({ id }) => [id, 1]))
   const context = await browser.newContext({ viewport: VIEWPORT })
   const page = await context.newPage()
   // No use waiting for the end of a game that has broken.
@@ -68,7 +70,7 @@ async function play(level, clumsy) {
       // As in the iOS app, which sends the notebook.
       window.__boomtchikMIDI = { pairBluetooth() {} }
     },
-    { clumsy, stars: Object.fromEntries(LEVELS.slice(0, LEVELS.indexOf(level)).map(({ id }) => [id, 1])) },
+    { clumsy, stars },
   )
   await page.route('**/js/store/journal.js', (route) => route.fulfill({ contentType: 'text/javascript', body: player }))
   let noted = ''
@@ -94,8 +96,11 @@ async function play(level, clumsy) {
     await fits('over')
     const won = await page.locator('#result-stars .star-on').count()
     if (clumsy ? won < 1 : won < 3) wrong.push(`${won} stars`)
+    // As late as the robot hears the band (robot/player.js), give or take its timers.
+    const delay = await page.evaluate(() => JSON.parse(localStorage.getItem('boomtchik:delay')))
+    if (level.type === 'tune' && !clumsy && !(Math.abs(delay - 150) < 40)) wrong.push(`the soundcheck found ${delay} ms, not 150`)
     if (!noted.includes('"done"')) wrong.push('its end never reached the notebook')
-    const [pad, then] = clumsy ? [AGAIN, level] : [NEXT, LEVELS[LEVELS.indexOf(level) + 1]]
+    const [pad, then] = clumsy ? [AGAIN, level] : [NEXT, nextLevel(level.id, { ...stars, [level.id]: 1 })]
     if (then) {
       await page.evaluate((element) => window.robot.strike({ element }), pad)
       await page.waitForSelector('#result', { state: 'hidden', timeout: 2000 }).catch(() => wrong.push(`the ${pad} does nothing under the result`))

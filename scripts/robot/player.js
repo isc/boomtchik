@@ -8,11 +8,14 @@
 // them stuck.
 import * as notebook from './journal.js?real'
 import { COUNT_IN } from '../game/beat.js'
+import { BEFORE } from '../audio/band.js'
 import { ELEMENT_IDS } from '../kit/elements.js'
 import { createNoteMap, noteOf, CLOSED_HIHAT } from '../kit/noteMap.js'
 
 const STEP_MS = 180
 const LATE_MS = 220
+// How late it hears the band, as over Bluetooth: the soundcheck is to find it out.
+const BAND_LATE_MS = 150
 
 const { clumsy } = window.robot
 const noteMap = createNoteMap()
@@ -65,11 +68,22 @@ setInterval(() => {
 
 // The pulse: its first beat says when every other will fall.
 function heard([status, played]) {
-  if (!round || status !== 0x99 || played !== CLOSED_HIHAT) return
-  const { tempo, beats, notes, heard: listened } = round
+  if (round && status === 0x99 && played === CLOSED_HIHAT) playAlong(0)
+}
+
+// Or the band's first note, when it gives the pulse.
+const { start } = AudioBufferSourceNode.prototype
+AudioBufferSourceNode.prototype.start = function (...when) {
+  if (round?.by === 'band' && when.length > 1) playAlong((when[0] + BEFORE - this.context.currentTime) * 1000 + BAND_LATE_MS)
+  return start.apply(this, when)
+}
+
+// `wait`: until the first beat.
+function playAlong(wait) {
+  const { tempo, beats, notes, heard: listened, follows } = round
   round = null
   const beatMs = 60000 / tempo
-  const first = (COUNT_IN + (listened ? beats : 0)) * beatMs
+  const first = wait + (follows ? 0 : (COUNT_IN + (listened ? beats : 0)) * beatMs)
   const late = clumsy ? LATE_MS : 0
   for (const each of notes.filter((_, i) => !clumsy || i % 3 === 0)) setTimeout(strike, first + each.beat * beatMs + late, each)
 }

@@ -358,6 +358,35 @@ button {
   background: #3fae5a;
 }
 
+/* The other players, across from the drummer. */
+.band {
+  flex: none;
+  height: 17%;
+  max-height: 150px;
+  padding-top: 6px;
+}
+
+/* A phone on its side has no room for them: they are still heard. */
+@media (max-height: 500px) {
+  .band {
+    display: none;
+  }
+}
+
+.band svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.band .char {
+  transition: opacity 0.4s;
+}
+
+.band .char.asleep {
+  opacity: 0.3;
+}
+
 .stage-box {
   flex: 1;
   min-height: 0;
@@ -379,6 +408,7 @@ button {
   cursor: pointer;
 }
 
+.band .body,
 .stage .body {
   transform-box: fill-box;
   transform-origin: 50% 100%;
@@ -528,6 +558,11 @@ button {
 
 .track-beat {
   fill: var(--sand);
+}
+
+.track-fence {
+  stroke: var(--sand);
+  stroke-width: 3;
 }
 
 .track-stone {

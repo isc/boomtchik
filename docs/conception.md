@@ -268,18 +268,44 @@ concert. Choix faits en les écrivant :
   même geste, et la portée garde la mesure du monde 3.
 - **L'échelle** part de 84 et monte de 8 en 8.
 
-### Monde 5 — « Les chansons »
+### Monde 5 — « Le groupe » (jouer avec les autres)
 
-Accompagner des comptines qu'il joue au piano, la mélodie dans le casque :
-*Promenons-nous dans les bois*, *Sors, sors, escargot*. Chaque chanson a trois
-parties de batterie de difficulté croissante (la pulsation seule ; boom-tchik ; avec un
-break de fin de phrase). Mélodies du domaine public, parties de batterie écrites pour
-l'appli.
+L'enfant est à la batterie d'un vrai groupe : Basile la basse, Gaspard la guitare, Clara le
+clavier, et le public. Chaque chanson se joue d'un bout à l'autre, trois fois plus difficile.
+
+En place, une première chanson, en quatre défis : la balance, puis *Le rock du garage* avec
+Boom seul, avec le rythme du monde 4 (Tchik au refrain), avec un roulement en fin de phrase
+et Pschitt au début de la suivante. Choix faits en les écrivant :
+
+- **La musique ne s'arrête jamais** : ni reprise, ni décompte entre deux phrases de quatre
+  mesures. On ne recommence pas une chanson parce qu'on a raté une mesure.
+- **Le groupe est le score.** La basse joue seule au début ; chaque phrase tenue (la moitié des
+  coups en place) fait entrer le suivant, chaque phrase perdue en fait sortir un. Rien ne le
+  dit pendant la musique : on l'entend, et on le voit s'endormir ou se réveiller.
+- **Un coup en plus n'est pas une faute** quand l'élément n'est pas écrit : on a le droit
+  d'ajouter une cymbale.
+- **La balance mesure le retard du son.** Le groupe sort de la tablette, parfois en Bluetooth,
+  donc en retard sur la batterie. L'enfant tape Tak avec Tchik, que la batterie joue
+  elle-même, puis avec Basile, que la tablette joue : l'écart entre les deux est le retard,
+  sans qu'aucun adulte ait rien à régler. À rejouer quand on change d'enceinte ou de casque.
+- **Le monde s'ouvre tôt**, après le monde 2, sans attendre la fin du 4 : c'est lui qui donne
+  envie. Seuls les défis à plusieurs éléments attendent « Le premier rythme ».
+- **Une grille pour Boom seul, la portée ensuite** : quatre mesures d'un coup, pour voir venir
+  le roulement.
+- **Les musiciens ne sont ni ronds ni en croix, ni d'une couleur de la bande** : le code du §2
+  reste celui de la batterie. Bois, ardoise, ivoire.
+- **La musique est originale** et écrite en notes (`scripts/songs/`), un fichier par instrument.
+  Les airs connus sont protégés ; restent les chansons traditionnelles, à arranger de même :
+  *Promenons-nous dans les bois*, *Sors, sors, escargot*.
+
+À venir : un morceau dansant, une comptine en version rock, et une scène libre, sans étoiles,
+où le groupe joue et l'enfant tape ce qu'il veut.
 
 ### Monde 6 et suivants (plus tard)
 
-Breaks et roulements, croches au charleston, 3/4, doubles croches, premiers morceaux
-« de batteur ». Non détaillés ici.
+Les roulements d'un tom à l'autre ; les croches au charleston, ouvert ou fermé, jouer doux au
+couplet et fort au refrain ; puis une tournée : d'autres styles (reggae, disco, valse), des
+chansons entières, un solo. Non détaillés ici.
 
 ## 4. La boucle de jeu
 
@@ -376,9 +402,9 @@ envoie au module (quelques millisecondes), et le son de l'appli — voix, mélod
 qui en Bluetooth audio arrive avec un retard de l'ordre d'un à deux dixièmes de seconde.
 Ce retard est constant, donc il se compense :
 
-- **un réglage unique, fait par le parent** : « tape la caisse claire sur le clic »,
-  seize coups, l'appli en déduit le décalage et lance désormais ses sons en avance
-  d'autant ;
+- **un réglage unique, la balance du monde 5** : l'enfant tape la caisse claire avec la
+  batterie puis avec la basse, l'appli en déduit le décalage et lance désormais la musique en
+  avance d'autant ;
 - **le clic et les démonstrations peuvent passer par le module** (une note MIDI), sans
   retard audible ; seules la voix et la mélodie ont besoin du son de l'appli.
 
@@ -501,7 +527,7 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
 5. **Le journal du parent**, la série de jours, la séance du jour.
 6. **Le monde 3** — la grille et la portée : en place, avec son concert.
 7. **Le monde 4** — le premier rythme : en place, avec son concert.
-8. **Le monde 5** — les chansons.
+8. **Le monde 5** — le groupe : une première chanson en place, d'autres à venir.
 
 ## 12. À vérifier sur le vrai kit
 

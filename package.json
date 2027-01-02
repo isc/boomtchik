@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "voice": "node scripts/generate-voice.mjs",
+    "songs": "node scripts/generate-songs.mjs",
     "robot": "node scripts/robot.mjs",
     "digest": "node scripts/digest.mjs"
   },

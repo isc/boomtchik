@@ -19,6 +19,9 @@ export function unlockAudio() {
   return audioContext()
 }
 
+// How late the browser says its sounds come out, in milliseconds, when it does.
+export const outputDelay = () => Math.round((context?.outputLatency || 0) * 1000)
+
 // Whether sound comes out before the glass has been touched: the iOS app lets
 // it, a browser most often does not, and may then never answer.
 export async function canSound() {

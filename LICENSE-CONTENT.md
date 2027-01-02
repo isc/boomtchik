@@ -8,6 +8,7 @@ not code is under
 - the characters and their drawings (`public/js/render/cast.js` draws them: the
   drawing is content, the code that draws it is code);
 - the voice clips in `public/voice/` and the lines they say;
+- the songs, as written in `scripts/songs/` and as rendered in `public/songs/`;
 - the levels, patterns and drum parts;
 - the documents in `docs/`.
 
