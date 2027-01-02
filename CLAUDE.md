@@ -75,6 +75,8 @@ MISTRAL_API_KEY=$(tr -d '[:space:]' < ~/.mistral/api-key) npm run voice find-kic
   (`facebook/wav2vec2-lv-60-espeak-cv-ft`: /tap/ against /teɪp/). A word that
   drifts gets a spelling of its own in `say`: « Tapp », « la raïde » — the ride
   is said the English way, the crash the French way.
+- **« Tchik » is fragile**: swallowed at the start of a line, and « sans Tchik » is
+  heard as « sans chic ». Put it after a vowel, or after a short sentence.
 - Clips are committed, and `test/voice.test.js` fails on a line without a clip
   or a clip without a line.
 
