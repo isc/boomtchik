@@ -30,6 +30,10 @@ import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 const NAME_AGAIN_MS = 2500
 // From one hit to the next, when the game plays a sequence to remember.
 const DEMO_STEP_MS = 700
+// Once the game has played what it asks, hits are judged after this long: enough
+// for a module that would send the note back, and no more, as an eager child
+// answers at once.
+const ANSWER_AFTER_MS = 100
 // How hard the pulse is played: under the child's own hits.
 const PULSE_VELOCITY = 70
 // A bar to read is looked at this long before the pulse counts in.
@@ -132,16 +136,16 @@ function sound(id, { note = noteOf(noteMap, struck, id), velocity } = {}) {
 
 async function soundOut(id) {
   sound(id)
-  await pause(500)
+  await pause(ANSWER_AFTER_MS)
 }
 
 async function demonstrate(sequence) {
   const current = game
-  for (const id of sequence) {
+  for (const [i, id] of sequence.entries()) {
     sound(id)
     stage.react(id)
     stage.cheer(id)
-    await pause(DEMO_STEP_MS)
+    await pause(i < sequence.length - 1 ? DEMO_STEP_MS : ANSWER_AFTER_MS)
     if (game !== current) return
   }
   speak('your-turn')

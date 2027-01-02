@@ -154,6 +154,9 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 - **Le son joué est celui du pad** : l'appli renvoie au module la dernière note que le pad a
   lui-même envoyée. Le charleston en a une ouvert et une autre fermé, une cymbale une au
   centre et une autre au bord, et elles ne sonnent pas pareil.
+- **On peut répondre aussitôt** : le jeu écoute de nouveau un dixième de seconde après le dernier
+  son qu'il joue. Plus tard, le premier coup d'un enfant pressé se perdait, et le deuxième
+  passait pour une erreur.
 - **« Jacques a dit »** : un coup à côté fait réécouter la suite et la reprendre au début ;
   après deux, chaque élément est montré à son tour. Deux coups de suite sur le même pad
   sont pris pour un rebond de la baguette : aucune suite ne répète un élément.
