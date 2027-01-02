@@ -2,7 +2,8 @@
 // iPad's engine, with a kit made up in the page (robot/player.js): once well, for
 // three stars, and once clumsily, which must end too. Fails on a challenge that
 // does not end, an error in the page, a file that does not load, a page that
-// overflows, or a notebook that is not sent.
+// overflows, a notebook that is not sent, or a kick that does not go on to the
+// next challenge.
 //
 //   npm run robot                    # everything, in a minute or two
 //   npm run robot -- duo-1 tunnel-1  # these only
@@ -93,6 +94,10 @@ async function play(level, clumsy) {
     const won = await page.locator('#result-stars .star-on').count()
     if (clumsy ? won < 1 : won < 3) wrong.push(`${won} stars`)
     if (!noted.includes('"done"')) wrong.push('its end never reached the notebook')
+    if (level !== LEVELS.at(-1)) {
+      await page.evaluate(() => window.robot.strike({ element: 'kick' }))
+      await page.waitForSelector('#result', { state: 'hidden', timeout: 2000 }).catch(() => wrong.push('the kick does not go on to the next challenge'))
+    }
   } catch (error) {
     wrong.push(error.message.split('\n')[0])
   }

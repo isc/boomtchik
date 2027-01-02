@@ -50,6 +50,12 @@ jobs:
       - name: Write deployment marker
         run: echo "$DEPLOY_SHA" > public/.deploy-sha
 
+      # By which a page left open knows that a newer game is online (js/update.js).
+      - name: Stamp the version
+        run: |
+          sed -i "s/'dev'$/'$DEPLOY_SHA'/" public/js/version.js
+          grep -q "VERSION = '$DEPLOY_SHA'" public/js/version.js
+
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:

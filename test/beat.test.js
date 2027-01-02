@@ -25,6 +25,7 @@ describe('a hit in time', () => {
         tempo: 120,
         quiet: null,
         heard: false,
+        read: false,
         beats: 4,
         elements: ['snare'],
         notes: [0, 1, 2, 3].map((beat) => ({ beat, element: 'snare' })),
@@ -97,6 +98,14 @@ describe('the end of a round', () => {
   it('gives three stars for a clean march, and how late it was as a rule', () => {
     const { state } = play(create(march()).state, [30, 540, 1020, 1530])
     expect(end(state).events.at(-1)).toEqual({ type: 'done', stars: 3, offset: 30 })
+  })
+})
+
+describe('a bar to read', () => {
+  it('is heard on the second try only', () => {
+    const { state, events } = create({ ...march(), read: true, staff: true })
+    expect(events[0]).toMatchObject({ read: true, staff: true, heard: false })
+    expect(end(state).events[1]).toMatchObject({ type: 'round', again: true, heard: true })
   })
 })
 

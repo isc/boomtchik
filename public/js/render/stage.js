@@ -43,7 +43,7 @@ function member(e) {
 
 export function createStage(root, { onTap }) {
   root.innerHTML =
-    `<svg class="stage" viewBox="0 96 800 372" preserveAspectRatio="xMidYMid meet">` +
+    `<svg class="stage" viewBox="0 88 800 380" preserveAspectRatio="xMidYMid meet">` +
     `<ellipse class="floor" cx="400" cy="340" rx="372" ry="150"/>` +
     CONFETTI.map(([x, y, id, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${element(id).color}" opacity=".55"/>`).join('') +
     ELEMENTS.map(member).join('') +

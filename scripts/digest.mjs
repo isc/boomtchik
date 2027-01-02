@@ -54,7 +54,7 @@ const seconds = (ms) => `${Math.round(ms / 1000)} s`
 // The events told below, or that say nothing more than the stars do. Any other is
 // counted under its own name: a new kind of challenge is not passed over.
 const TOLD = new Set(
-  'ask listen present wrong slip force hint asleep astray round struck unsteady onward done count met correct demo along tempo'.split(' '),
+  'ask listen read present wrong slip force hint asleep astray round struck unsteady onward done count met correct demo along tempo'.split(' '),
 )
 
 // One game in a few lines.
@@ -70,7 +70,7 @@ export function sumUp({ level, from, to, notes, done }) {
   let asked = null
   const mixed = []
   for (const event of shown) {
-    if (['ask', 'listen', 'present'].includes(event.type)) asked = event.target
+    if (['ask', 'listen', 'read', 'present'].includes(event.type)) asked = event.target
     if (event.type === 'wrong') mixed.push(`${asked} → ${event.element}`)
   }
   tell('asked → hit instead', count(mixed))

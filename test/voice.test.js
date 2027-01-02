@@ -26,7 +26,7 @@ describe('voice clips', () => {
       for (const { says } of level.rounds ?? []) expect(LINES[says], says).toBeTruthy()
     }
     expect(PRAISES.length).toBeGreaterThan(1)
-    for (const key of ['welcome', 'hint', 'listen', 'watch', 'again', 'your-turn', 'softer', 'louder', 'too-fast', 'too-slow', 'try-again', 'onward', 'on-faster', 'on-slower', 'back-faster', 'back-slower', 'stars-1', 'stars-2', 'stars-3']) expect(LINES[key]).toBeTruthy()
+    for (const key of ['welcome', 'hint', 'listen', 'watch', 'again', 'your-turn', 'softer', 'louder', 'too-fast', 'too-slow', 'try-again', 'onward', 'on-faster', 'on-slower', 'back-faster', 'back-slower', 'go-on', 'read', 'stars-1', 'stars-2', 'stars-3']) expect(LINES[key]).toBeTruthy()
   })
 
   it('asks aloud for as many hits as a meeting counts', () => {

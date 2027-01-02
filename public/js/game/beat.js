@@ -1,5 +1,6 @@
-// World 2, "Le battement": hitting in time, with a pulse that Tchik walks to.
-// Every challenge of it is made of rounds of one shape (levels.js):
+// World 2, "Le battement": hitting in time, with a pulse that Tchik walks to,
+// and the written bars of world 3, "Les signes", played the same way.
+// Every such challenge is made of rounds of one shape (levels.js):
 //
 //   says   the voice line that gives the instruction
 //   tempo  beats per minute
@@ -9,14 +10,17 @@
 //          tunnel the child walks through alone
 //
 // and the level says how far from its beat a hit may fall (`window`, in
-// milliseconds), whether the bar is heard first (`heard`), and, when the tempo
-// follows the child, by how much it changes after a clean round (`climb`).
+// milliseconds), whether the bar is heard first (`heard`) or read from the page
+// (`read`: heard only on a second try), and, when the tempo follows the child, by
+// how much it changes after a clean round (`climb`). `staff` and `black` are how
+// it is written (render/track.js), passed on.
 //
 // Pure, like find.js: the time of a hit comes with it (`at`), in milliseconds
 // from the first beat of the bar, and the page calls `end` once the bar has
 // gone by. Events:
 //
-//   round    a round to play: `says`, `tempo`, `quiet`, `heard`, as above;
+//   round    a round to play: `says`, `tempo`, `quiet`, `heard`, `read`,
+//            `staff`, `black`, as above;
 //            `beats` the bar lasts, `elements` to hit, `notes` as
 //            { beat, element }, and `again` on a second try
 //   struck   a hit, at `beat`, nearest to the element's `note`: `timing` is
@@ -66,7 +70,8 @@ function roundEvent(state) {
     says,
     tempo: tempoOf(state),
     quiet,
-    heard: state.heard,
+    heard: state.heard || (state.read && state.tries > 0),
+    ...state.written,
     beats: Object.values(bars)[0].length / 2,
     elements: Object.keys(bars),
     notes: notesOf(current(state)),
@@ -78,8 +83,8 @@ function roundEvent(state) {
 // the round being played, as { element, at, note, timing }. `offsets`: those of
 // every hit so far that was near a note of its own. `score`: the share of each
 // round over that was in time, added up.
-export function create({ elements, rounds, window, heard = false, climb = 0 }) {
-  const state = { elements, rounds, window, heard, climb, index: 0, tries: 0, shift: 0, hits: [], offsets: [], score: 0 }
+export function create({ elements, rounds, window, heard = false, read = false, staff, black, climb = 0 }) {
+  const state = { elements, rounds, window, heard, read, written: { read, staff, black }, climb, index: 0, tries: 0, shift: 0, hits: [], offsets: [], score: 0 }
   return { state, events: [roundEvent(state)] }
 }
 

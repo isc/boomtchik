@@ -38,6 +38,11 @@ before adding a world or changing how the game speaks to the child.
   nothing. `npm run digest -- <folder>` sums up what was received. What a
   notebook says is personal data: none of it in this repository, commit messages
   included.
+- **An open page takes a newer game by itself** (`js/update.js`), on the menu or
+  between two challenges. The deploy stamps `js/version.js`; `'dev'` never looks.
+  What the page would lose in a reload has to be kept first.
+- **A bar is written in `render/track.js`**, as a grid or on the staff; the staff's
+  places and engraving are in `render/staff.js`, after §5 of `docs/conception.md`.
 - **The iOS app (`ios/`) loads the site**, and stands in for the two things
   WebKit lacks with injected scripts — Web MIDI, the wake lock — tested in
   `test/` like any rule. The game knows one thing about it, `bluetoothPairing`

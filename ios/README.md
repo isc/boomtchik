@@ -29,7 +29,8 @@ The app loads <https://isc.github.io/boomtchik/>; it does not carry a copy of
 `public/`.
 
 - **The game changes far more often than the wrapper will.** Loaded from the
-  site, every merge to `main` is on the iPad at the next launch. Bundled, every
+  site, every merge to `main` is on the iPad within minutes, without closing the
+  app (`public/js/update.js`). Bundled, every
   new level would be an Xcode build and an install, cable in hand.
 - **One game, not two.** The iPad plays the very files Chrome on Android
   plays, the ones the tests ran on.

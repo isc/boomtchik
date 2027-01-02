@@ -216,6 +216,24 @@ Les cinq défis sont en place, en onze niveaux. Choix faits en les écrivant :
 4. **Rythmes écrits** — noires, croches, blanches, soupirs (qu'il connaît), un élément
    puis deux voix (mains hampes en haut, pieds hampes en bas).
 
+Les quatre défis sont en place, en douze niveaux. Choix faits en les écrivant :
+
+- **On lit avant d'entendre.** La mesure est écrite, regardée au moins 2,5 s, puis jouée avec
+  la pulsation du monde 2. L'appli ne la joue d'abord qu'au deuxième essai, quand moins de la
+  moitié des coups étaient à temps ; la note qui sonne grossit.
+- **Les maisons** : un défi de plus, calqué sur « La rencontre ». Chaque élément montre sa
+  place, dite avec le nom qu'elle a en clé de sol (« la maison de Tak, c'est le do du
+  milieu »). Trois à la fois : les trois interlignes du bas, puis au-dessus, puis ride et crash.
+- **Chacun chez soi** : les notes partent de la grille et glissent à leur place.
+- **Lecture éclair** en notes noires : la couleur donnerait la réponse, puisqu'elle est aussi
+  sur la scène. Elle revient avec l'indice, après deux erreurs, et quand c'est trouvé.
+- **Les partitions** gardent la couleur jusqu'à la dernière, « des grands », toute noire, qui
+  finit sur la crash.
+- **Les silences** ne sont écrits que là où personne ne joue : un soupir par voix ferait deux
+  silences sous un seul coup. Ni blanches ni rondes : un coup de tambour n'a pas de durée.
+- Le charleston donne encore le pas : il n'est à jouer que dans « les maisons » et la lecture
+  éclair, pas dans une mesure. Ce sera le travail du monde 4.
+
 ### Monde 4 — « Boom boom tchik » (le premier vrai rythme)
 
 Construire un rythme par couches, chacune validée à son tempo avant d'ajouter la
@@ -243,6 +261,8 @@ Breaks et roulements, croches au charleston, 3/4, doubles croches, premiers morc
   L'enfant peut aussi choisir sur la carte.
 - **Le défi.** Consigne dite et montrée → démonstration (jouée par le module, avec ses
   sons) → à lui → verdict immédiat à chaque coup → étoiles.
+- **Le suivant depuis le tabouret.** Sous le résultat, un coup de grosse caisse passe au défi
+  suivant, après une seconde de silence : un enfant content tape partout.
 - **Les étoiles.** Une étoile pour avoir fini, deux pour « presque tout juste », trois
   pour « propre ». Jamais zéro. Les seuils se resserrent de monde en monde.
 - **L'échelle de tempo.** Un passage propre (au moins 90 % des coups dans la fenêtre,
@@ -372,7 +392,10 @@ référence, et l'apprentissage du monde 0 pour tout le reste. Un kit à qui il 
 - **iPhone et iPad :** Safari n'a pas Web MIDI. Une appli iOS enveloppe le site, comme
   pour Arabesque (WKWebView + pont CoreMIDI), reprise presque telle quelle. Elle charge
   le site en ligne plutôt que d'en embarquer une copie : chaque nouveauté du jeu arrive
-  sur l'iPad au lancement suivant, sans repasser par Xcode (`ios/README.md`).
+  sur l'iPad sans repasser par Xcode (`ios/README.md`).
+- **Mise à jour sans fermer l'appli** : une fois par minute au plus, la page regarde si le site
+  a changé (`js/update.js`). Elle se recharge alors d'elle-même, sur la carte des défis, ou
+  entre deux défis en reprenant au suivant ; jamais pendant un défi.
 - **Android et ordinateur :** le site dans Chrome, installable (PWA), Web MIDI natif.
 
 ```
@@ -448,7 +471,8 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
 4. **Le monde 2** — moteur de timing, les cinq défis : en place. Restent le réglage du
    retard, le tempo naturel et le concert.
 5. **Le journal du parent**, la série de jours, la séance du jour.
-6. **Les mondes 3 à 5** — grille, portée, premier rythme, chansons.
+6. **Le monde 3** — la grille et la portée : en place, sans son concert.
+7. **Les mondes 4 et 5** — premier rythme, chansons.
 
 ## 12. À vérifier sur le vrai kit
 
