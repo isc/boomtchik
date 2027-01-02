@@ -9,17 +9,19 @@ import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
 import { COUNT_IN, PULSE } from './game/beat.js'
 import * as choice from './game/choice.js'
-import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
+import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen, nextLevel } from './game/levels.js'
 import { createStage } from './render/stage.js'
 import { createTrack } from './render/track.js'
+import { createBandstand } from './render/bandstand.js'
 import { character, lineup, portrait, stars } from './render/cast.js'
 import { ICONS } from './render/icons.js'
-import { canSound, unlockAudio } from './audio/context.js'
+import { audioContext, canSound, outputDelay, unlockAudio } from './audio/context.js'
+import { createBand } from './audio/band.js'
 import { createVoice } from './audio/voice.js'
 import { playDrum } from './audio/drums.js'
 import { playChime } from './audio/chime.js'
 import { loadPlayers, savePlayers, playing, withPlayer, withoutPlayer } from './store/players.js'
-import { loadProgress, saveProgress, forgetProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes } from './store/progress.js'
+import { loadProgress, saveProgress, forgetProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes, loadDelay, saveDelay } from './store/progress.js'
 import { createJournal } from './store/journal.js'
 import { read, write, forget } from './store/storage.js'
 import { createUpdater, LOOK_MS } from './update.js'
@@ -38,6 +40,10 @@ const ANSWER_AFTER_MS = 100
 const PULSE_VELOCITY = 70
 // A bar to read is looked at this long before the pulse counts in.
 const READING_MS = 2500
+// The instruments of a song are waited for this long: it can be played without.
+const LOADING_MS = 12_000
+// The last chord rings, and the crowd claps, before the stars are given.
+const FINALE_MS = 3200
 // The maker's own, which answers his home only: in the iOS app, which is no one
 // else's yet, every session goes there. In a browser, nothing leaves the device.
 const NOTEBOOK = 'https://shablagoo.online/carnet'
@@ -56,6 +62,8 @@ const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0
 const voice = createVoice()
 const stage = createStage($('stage'), { onTap: tap })
 const track = createTrack($('track'))
+const band = createBand()
+const bandstand = createBandstand($('band'))
 
 let players = loadPlayers()
 let progress = loadProgress(players.current)
@@ -63,12 +71,12 @@ let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
 let struck = loadStruckNotes()
 // What is being played: { level, challenge, state, locked, instruction, beatOne,
-// round, said, quietSince }.
+// next, round, said, quietSince }.
 // `challenge` is the level's rules (game/challenges.js), absent in free play;
 // `locked` while a cheer, a demonstration or a result is on, when hits are not
 // judged; `instruction` is the function that gives the instruction again;
 // `beatOne`, on the clock of performance.now(), when the bar of a round in time
-// starts; `round`, that round, as the rules gave it; `said`, the line of the
+// starts, and `next` when the one after it would; `round`, that round, as the rules gave it; `said`, the line of the
 // last instruction given; `quietSince`, once the result is shown, the last hit.
 let game = null
 // `lastHeard`: the last hit as the kit sent it; `lastHit`: the last that was
@@ -157,6 +165,10 @@ async function demonstrate(sequence) {
   speak('your-turn')
 }
 
+// Without a kit, this device sounds the pulse too, as late as the band: nothing to
+// make up for, nor to measure.
+const kitSounds = () => kit.names.length > 0
+
 // The pulse, always the same short sound.
 function tick() {
   sound(PULSE, { note: CLOSED_HIHAT, velocity: PULSE_VELOCITY })
@@ -166,22 +178,30 @@ function tick() {
 // Plays a round in time (game/beat.js): the bar if it is to be heard first, the
 // count-in, then the child's own, the pulse going on throughout. Every moment is
 // set from the same start, so that none drifts. In a tunnel, the pulse is
-// neither heard nor seen.
+// neither heard nor seen. A round that `follows` starts where the last one ended,
+// and the band goes on with it; one played along with the band has no other pulse.
 function playRound(round) {
-  const { tempo, beats, notes, heard, quiet } = round
+  const { tempo, beats, notes, heard, quiet, follows, by, players } = round
   const current = game
   const beatMs = 60000 / tempo
-  const lead = COUNT_IN + (heard ? beats : 0)
+  const lead = follows ? 0 : COUNT_IN + (heard ? beats : 0)
   const now = performance.now()
-  current.beatOne = now + 100 + lead * beatMs
+  current.beatOne = follows ? current.next : now + 100 + lead * beatMs
+  current.next = current.beatOne + beats * beatMs
   const at = (beat, run) => setTimeout(() => game === current && current.round === round && run(), current.beatOne + beat * beatMs - now)
 
   // Where the walker is on a beat: it walks the bar heard as it will the
   // child's, and goes back to count.
   const place = (beat) => (beat < -COUNT_IN ? beat + lead : Math.min(beat, beats - 1))
+  const { beatOne } = current
   for (let beat = -lead; beat < beats; beat++) {
     at(beat, () => {
-      if (!quiet || beat < quiet[0] || beat >= quiet[1]) tick()
+      // Out of a hidden page, every beat missed comes at once.
+      if (performance.now() > beatOne + (beat + 0.5) * beatMs) return
+      // A song asks for no other sound that would wake the system's.
+      audioContext()
+      if (by !== 'band' && (!quiet || beat < quiet[0] || beat >= quiet[1])) tick()
+      bandstand.beat()
       track.hop(place(beat), place(beat + 1), beatMs)
     })
   }
@@ -192,8 +212,13 @@ function playRound(round) {
       track.sounded(note)
     })
   }
+  const { song, band: names } = current.level
+  // As late as it comes, when that is what is being measured.
+  if (by === 'band') band.play(song, { at: current.beatOne - lead * beatMs, names })
+  else if (players && !follows) band.play(song, { at: current.beatOne, delay: kitSounds() ? (loadDelay() ?? outputDelay()) : 0, names: names.slice(0, players) })
+
   if (heard) showText(UI.listening)
-  at(-COUNT_IN, () => showText(UI.counting))
+  if (!follows) at(-COUNT_IN, () => showText(UI.counting))
   if (quiet) at(quiet[1], () => track.leaveTunnel())
   at(-0.5, () => {
     showLine('your-turn')
@@ -388,11 +413,15 @@ const SHOW = {
   // beat.js
   async round(round) {
     const current = game
-    stage.point(...round.elements)
+    if (!round.follows) stage.point(...round.elements)
     renderDots(round.elements[0])
     track.lay(round, PULSE, game.level)
     // Its timers stop with it, when it is started over.
     current.round = round
+    if (round.follows) return playRound(round)
+    band.stop()
+    bandstand.show(round.by ? Number(round.by === 'band') : round.players)
+    const loaded = current.level.song && Promise.race([band.load(current.level.song, current.level.band), pause(LOADING_MS)])
     current.instruction = () => {
       current.said = null
       return follow(current.challenge.restart(current.state))
@@ -402,12 +431,26 @@ const SHOW = {
     if (round.says !== current.said) await speakThrough(round.says)
     else if (!round.again) showLine(round.says)
     if (game === current && firstTime('count-in')) await speakThrough('count-in')
-    await readThrough
+    await Promise.all([readThrough, loaded])
     current.said = round.says
     if (game !== current) return
     stage.point()
     playRound(round)
   },
+  // song.js
+  band({ players, joined }) {
+    band.hear(game.level.band.slice(0, players))
+    bandstand.show(players, joined)
+  },
+  async finale({ players }) {
+    const current = game
+    celebrate(current.challenge.awake(current.state))
+    bandstand.cheer()
+    await pause(FINALE_MS)
+    if (game === current && players === current.level.band.length) await speakThrough('band-full')
+  },
+  // tune.js
+  tuned: ({ delay }) => void (kitSounds() && saveDelay(delay)),
   struck(struck) {
     stage.react(struck.element)
     if (struck.timing === 'right' && !struck.hidden) stage.cheer(struck.element)
@@ -462,9 +505,11 @@ function start(level) {
   $('result').hidden = true
   stage.reset()
   track.clear()
+  band.stop()
+  bandstand.set(level.band)
   const challenge = CHALLENGES[level.type]
   journal.note('start', { level: level.id })
-  game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, round: null, said: null, quietSince: null }
+  game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, next: null, round: null, said: null, quietSince: null }
 
   if (!challenge) {
     stage.setAwake(level.elements)
@@ -495,19 +540,18 @@ function showResult(won) {
   })
 }
 
-const nextLevel = (id) => LEVELS[LEVELS.findIndex((level) => level.id === id) + 1]
-
 // After the last challenge, a newer game may well have another.
-const canGoOn = () => Boolean(nextLevel(game.level.id)) || updater.ready
+const canGoOn = () => Boolean(nextLevel(game.level.id, progress.stars)) || updater.ready
 const renderNext = () => ($('next').hidden = !canGoOn())
 
 function goOn() {
   if (updater.ready) return update({ after: game.level.id })
-  start(nextLevel(game.level.id))
+  start(nextLevel(game.level.id, progress.stars))
 }
 
 function showMenu() {
   voice.stop()
+  band.stop()
   journal.note('leave')
   journal.flush()
   game = null
@@ -536,7 +580,10 @@ function firstGesture() {
   const context = unlockAudio()
   if (started) return
   started = true
-  context?.addEventListener('statechange', () => noteLink('sound', { state: context.state }))
+  context?.addEventListener('statechange', () => {
+    noteLink('sound', { state: context.state })
+    if (context.state === 'running') band.resume()
+  })
   // After this tap's own line has been asked for, so that it loads first.
   setTimeout(() => voice.preload(Object.keys(LINES)))
   connectKit()
@@ -593,7 +640,7 @@ setInterval(lookForUpdate, LOOK_MS)
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
-const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder, grid: ICONS.grid, place: ICONS.place, home: ICONS.place, read: ICONS.read, score: ICONS.score, rock: ICONS.rock, concert: ICONS.concert }
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder, grid: ICONS.grid, place: ICONS.place, home: ICONS.place, read: ICONS.read, score: ICONS.score, rock: ICONS.rock, concert: ICONS.concert, tune: ICONS.tune, song: ICONS.song }
 
 function card(level) {
   const open = isOpen(level, progress.stars)
@@ -816,7 +863,7 @@ renderKit()
 
 const resume = read(RESUME_KEY, null, sessionStorage)
 forget(RESUME_KEY, sessionStorage)
-const upNext = resume?.after && nextLevel(resume.after)
+const upNext = resume?.after && nextLevel(resume.after, progress.stars)
 // Several on one device: the stars should go to the right one.
 if (!resume && players.list.length > 1) openPlayers()
 if (upNext && (await canSound()) && !game) start(upNext)

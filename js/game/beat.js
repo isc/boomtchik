@@ -69,7 +69,7 @@ const nearest = (notes, beat) => notes.map((n) => n.beat).reduce((best, n) => (M
 const current = (state) => state.rounds[state.index]
 const tempoOf = (state) => current(state).tempo + state.shift
 
-function roundEvent(state) {
+export function roundEvent(state) {
   const { says, bars, quiet = null } = current(state)
   return {
     type: 'round',
@@ -168,19 +168,22 @@ function why(hits, notes) {
   return late > fast ? 'slow' : 'fast'
 }
 
-function median(values) {
+export function median(values) {
   if (!values.length) return null
   return [...values].sort((a, b) => a - b)[values.length >> 1]
 }
 
-// The bar has gone by. Hits to spare count against it as misses do: hammering
-// away falls on every beat, but is not in time.
+// The share of the round that was in time. Hits to spare count against it as
+// misses do: hammering away falls on every beat, but is not in time.
+export const ratioOf = (state) => state.hits.filter((h) => h.timing === 'right').length / Math.max(notesOf(current(state)).length, state.hits.length)
+
+// The bar has gone by.
 export function end(state) {
   const { target, total } = progress(state)
   if (target === null) return { state, events: [] }
   const elements = Object.keys(current(state).bars)
   const notes = notesOf(current(state))
-  const ratio = state.hits.filter((h) => h.timing === 'right').length / Math.max(notes.length, state.hits.length)
+  const ratio = ratioOf(state)
   const enough = ratio >= ENOUGH
   const told = state.told || state.over.length >= EAGER
   const eager = told && !state.told ? [{ type: 'eager' }] : []

@@ -23,6 +23,8 @@ export const ICONS = {
   score: icon('<circle cx="7" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17" cy="15.5" r="2.6" fill="currentColor"/><path d="M9.6 17.5V6.5l10-2v11"/>'),
   rock: icon('<ellipse cx="12" cy="12" rx="7.5" ry="2.8"/><path d="M4.5 12v5.5c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8V12M3.5 3.5 10 9.5M20.5 3.5 14 9.5"/>'),
   concert: icon('<rect x="8.5" y="2.5" width="7" height="11" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/>'),
+  song: icon('<path d="M14.5 9.5 20 4M18 3l3 3"/><path d="M14 10a4 4 0 0 1-1 4.5c-1 1-1.200 1.500-1.500 2.500a5 5 0 1 1-5-6c1-.2 1.700-.5 2.500-1.500a4 4 0 0 1 5 .5z" fill="currentColor"/>'),
+  tune: icon('<path d="M7 3.500v17M12 3.500v17M17 3.500v17"/><path d="M4.800 14.500h4.400M9.800 8h4.400M14.800 12.500h4.400" stroke-width="4.500"/>'),
   edit: icon('<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }

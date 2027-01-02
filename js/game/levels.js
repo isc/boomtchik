@@ -24,6 +24,12 @@
 // is added, or the snare; then all three, faster and faster, and a concert. New to
 // the hands, each bar is heard first, and written on the staff all the while.
 //
+// World 5, "Le groupe": drumming for a band (song.js). It checks its sound first
+// (tune.js), then plays one song from end to end, three times harder each: with the
+// foot alone, with the rhythm of world 4, with a fill and a cymbal at every turn.
+// It opens early, for the pleasure: each of its challenges says after which others
+// (`after`), not at the end of all the rest.
+//
 // `says` is the kind of voice line that gives a level's instruction, where
 // each element has its own (locale/fr.js); a round of world 2 names its line whole.
 import { DRUMS, GROUPS, ELEMENT_IDS } from '../kit/elements.js'
@@ -303,7 +309,41 @@ const ROCK = [
   },
 ]
 
-export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS, ROCK].map(inTime)
+// A song (scripts/songs/): its tempo, its instruments in the order they join, and
+// whether each phrase, of four bars, is a verse or a chorus.
+const GARAGE = { song: 'garage', band: ['bass', 'guitar', 'keys', 'crowd'], tempo: 96, phrases: ['verse', 'verse', 'chorus', 'verse', 'chorus', 'chorus'] }
+
+// `parts`: what is played in a verse, in a chorus, and, for the song's last chord,
+// after the last one.
+const playing = (id, says, { song, band, tempo, phrases }, { last, ...parts }, more) => ({
+  id,
+  type: 'song',
+  window: 150,
+  song,
+  band,
+  rounds: phrases.map((phrase, i) => {
+    const written = Object.entries(parts[phrase])
+    const ending = i === phrases.length - 1 ? written.map(([element, bar]) => [element, bar + (last.includes(element) ? 'x...' : '....')]) : written
+    return { says, tempo, bars: Object.fromEntries(ending) }
+  }),
+  ...more,
+})
+
+// Four bars: the same twice, or the same with its last bar given to a fill.
+const twice = (bar) => bar + bar
+const filled = (bar, fill) => bar + bar.slice(0, 8) + fill
+const FILL = { kick: filled(ODD, '........'), snare: filled(EVEN, 'x.x.....'), tom1: filled('.'.repeat(16), '....x...'), floor: filled('.'.repeat(16), '......x.'), crash: `x${'.'.repeat(31)}` }
+
+const along = (by) => ({ says: `tune-${by}`, by, tempo: 96, bars: { snare: EVERY } })
+
+const BAND = [
+  { id: 'tune-1', type: 'tune', after: ['ladder-3'], song: 'soundcheck', band: ['bass'], rounds: [along('kit'), along('band'), along('kit'), along('band')] },
+  playing('band-1', 'band-kick', GARAGE, { verse: { kick: twice(ODD) }, chorus: { kick: twice(EVERY) }, last: ['kick'] }),
+  playing('band-2', 'band-rock', GARAGE, { verse: { kick: twice(ODD), snare: twice(EVEN) }, chorus: { kick: twice(ODD), snare: twice(EVEN), hihat: twice(EVERY) }, last: ['kick'] }, { after: ['band-1', 'rock-3'], staff: true }),
+  playing('band-3', 'band-fill', GARAGE, { verse: FILL, chorus: FILL, last: ['kick', 'crash'] }, { staff: true }),
+]
+
+export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS, ROCK, BAND].map(inTime)
 export const LEVELS = WORLDS.flat()
 
 // Free play, world 0: no goal, everyone awake.
@@ -312,8 +352,17 @@ export const FREE_PLAY = { id: 'free', type: 'free', elements: ELEMENT_IDS }
 // Everything there is to play.
 export const MENU = [FREE_PLAY, ...LEVELS]
 
-// A level opens once the one before it has been finished.
+// A level opens once the one before it has been finished, or those it names.
 export function isOpen(level, stars) {
   const index = LEVELS.indexOf(level)
-  return index <= 0 || (stars[LEVELS[index - 1].id] ?? 0) > 0
+  const before = level.after ?? (index > 0 ? [LEVELS[index - 1].id] : [])
+  return before.every((id) => stars[id] > 0)
+}
+
+// Where to go from a level: the one after it, or, while that is still closed, the
+// first one open and not finished. Undefined at the end of it all.
+export function nextLevel(id, stars) {
+  const after = LEVELS[LEVELS.findIndex((level) => level.id === id) + 1]
+  if (after && isOpen(after, stars)) return after
+  return LEVELS.find((level) => !stars[level.id] && isOpen(level, stars))
 }

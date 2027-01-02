@@ -3,7 +3,7 @@
 // stage and the menu to place.
 import { element } from '../kit/elements.js'
 
-const INK = '#33241A'
+export const INK = '#33241A'
 export const GOLD = '#FFC400'
 
 export const n = (value) => +value.toFixed(1)
@@ -25,7 +25,7 @@ export const reach = (e) => (e.kind === 'round' ? e.r : e.r * 1.08)
 
 // Both pairs of eyes and both mouths are drawn; the stylesheet shows the ones
 // that fit the character's state (asleep, hit, being looked for).
-function face(r) {
+export function face(r) {
   const ex = r * 0.34
   const ey = -r * 0.12
   const er = Math.max(3.4, r * 0.21)

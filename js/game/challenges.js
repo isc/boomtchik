@@ -21,5 +21,7 @@ import * as repeat from './repeat.js'
 import * as force from './force.js'
 import * as read from './read.js'
 import * as beat from './beat.js'
+import * as song from './song.js'
+import * as tune from './tune.js'
 
-export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat, duo: beat, tunnel: beat, ladder: beat, grid: beat, place: meet, home: beat, read, score: beat, rock: beat, concert: beat }
+export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat, duo: beat, tunnel: beat, ladder: beat, grid: beat, place: meet, home: beat, read, score: beat, rock: beat, concert: beat, song, tune }

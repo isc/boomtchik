@@ -6,6 +6,7 @@ import { read, write, forget } from './storage.js'
 const progressKey = (player) => (player === 'first' ? 'boomtchik:progress' : `boomtchik:progress:${player}`)
 const NOTES_KEY = 'boomtchik:notes'
 const STRUCK_KEY = 'boomtchik:struck'
+const DELAY_KEY = 'boomtchik:delay'
 
 // Pure: the progress with `stars` recorded for `id`, never lowering a best.
 export function withStars(progress, id, stars) {
@@ -25,3 +26,8 @@ export const saveLearntNotes = (learnt) => write(NOTES_KEY, learnt)
 // The notes the kit has sent, the latest first (kit/noteMap.js).
 export const loadStruckNotes = () => read(STRUCK_KEY, [])
 export const saveStruckNotes = (struck) => write(STRUCK_KEY, struck)
+
+// How late this device's own sounds come out, in milliseconds (game/tune.js);
+// null until it has been measured.
+export const loadDelay = () => read(DELAY_KEY, null)
+export const saveDelay = (delay) => write(DELAY_KEY, delay)
