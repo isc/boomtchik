@@ -2,8 +2,8 @@
 // iPad's engine, with a kit made up in the page (robot/player.js): once well, for
 // three stars, and once clumsily, which must end too. Fails on a challenge that
 // does not end, an error in the page, a file that does not load, a page that
-// overflows, a notebook that is not sent, or a kick that does not go on to the
-// next challenge.
+// overflows, a notebook that is not sent, or a hit under the result that does not
+// do its work: the kick goes on, the snare plays again.
 //
 //   npm run robot                    # everything, in a minute or two
 //   npm run robot -- duo-1 tunnel-1  # these only
@@ -14,7 +14,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { webkit } from 'playwright'
 import { serve } from './serve.mjs'
 import { LEVELS } from '../public/js/game/levels.js'
-import { ONWARD } from '../public/js/game/onward.js'
+import { AGAIN, NEXT } from '../public/js/game/choice.js'
 
 const SPEED = 3
 const AT_ONCE = 12
@@ -95,9 +95,12 @@ async function play(level, clumsy) {
     const won = await page.locator('#result-stars .star-on').count()
     if (clumsy ? won < 1 : won < 3) wrong.push(`${won} stars`)
     if (!noted.includes('"done"')) wrong.push('its end never reached the notebook')
-    if (level !== LEVELS.at(-1)) {
-      await page.evaluate((element) => window.robot.strike({ element }), ONWARD)
-      await page.waitForSelector('#result', { state: 'hidden', timeout: 2000 }).catch(() => wrong.push('the kick does not go on to the next challenge'))
+    const [pad, then] = clumsy ? [AGAIN, level] : [NEXT, LEVELS[LEVELS.indexOf(level) + 1]]
+    if (then) {
+      await page.evaluate((element) => window.robot.strike({ element }), pad)
+      await page.waitForSelector('#result', { state: 'hidden', timeout: 2000 }).catch(() => wrong.push(`the ${pad} does nothing under the result`))
+      const started = await page.evaluate(() => window.robot.level)
+      if (started !== then.id) wrong.push(`the ${pad} starts ${started}, not ${then.id}`)
     }
   } catch (error) {
     wrong.push(error.message.split('\n')[0])

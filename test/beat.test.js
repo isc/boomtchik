@@ -49,6 +49,17 @@ describe('a hit in time', () => {
     expect(state.hits).toEqual([])
   })
 
+  it('says once to wait for the count, when it is played over', () => {
+    const over = (state) => end(play(state, [-2000, -1500, -1000, 0, 500, 1000, 1500]).state)
+    const first = over(create(march(3)).state)
+    expect(types(first.events)).toEqual(['correct', 'eager', 'round'])
+    expect(types(over(first.state).events)).toEqual(['correct', 'round'])
+  })
+
+  it('does not mind one hit during the count, even one that bounces', () => {
+    expect(types(end(play(create(march(2)).state, [-1000, -970, 0, 500, 1000, 1500]).state).events)).toEqual(['correct', 'round'])
+  })
+
   it('ignores a stick that bounces', () => {
     expect(play(create(march()).state, [0, BOUNCE_MS - 1]).timings).toEqual(['right'])
   })

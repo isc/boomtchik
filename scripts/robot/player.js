@@ -80,6 +80,7 @@ export function createJournal(options) {
     ...journal,
     note(...noted) {
       journal.note(...noted)
+      if (noted[0] === 'start') window.robot.level = noted[1].level
       note(...noted)
     },
   }

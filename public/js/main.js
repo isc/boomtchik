@@ -8,7 +8,7 @@ import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
 import { COUNT_IN, PULSE } from './game/beat.js'
-import * as onward from './game/onward.js'
+import * as choice from './game/choice.js'
 import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
 import { createStage } from './render/stage.js'
 import { createTrack } from './render/track.js'
@@ -87,7 +87,8 @@ const journal = createJournal({
 
 // ---------- Voice and bubble ----------
 
-const showLine = (key) => ($('say').textContent = LINES[key].text)
+const showText = (text) => ($('say').textContent = text)
+const showLine = (key) => showText(LINES[key].text)
 
 // Says a line and shows it. Resolves like voice.say: true once said in full.
 function speak(key) {
@@ -99,6 +100,10 @@ function speak(key) {
 // missing, audio refused) it still takes a beat, and a clip that never ends
 // (audio suspended by the system, network stalled) does not hold the game.
 const speakThrough = (key) => Promise.all([Promise.race([speak(key), pause(5000)]), pause(600)])
+
+// What is explained once, until the page is opened again.
+const explained = new Set()
+const firstTime = (key) => !explained.has(key) && Boolean(explained.add(key))
 
 // Gives an instruction, and keeps it to be given again.
 function instruct(give) {
@@ -148,10 +153,10 @@ function tick() {
   stage.react(PULSE)
 }
 
-// Plays a round in time (game/beat.js): the count-in, the bar if it is to be
-// heard first, then the child's own, the pulse going on throughout. Every
-// moment is set from the same start, so that none drifts. In a tunnel, the
-// pulse is neither heard nor seen.
+// Plays a round in time (game/beat.js): the bar if it is to be heard first, the
+// count-in, then the child's own, the pulse going on throughout. Every moment is
+// set from the same start, so that none drifts. In a tunnel, the pulse is
+// neither heard nor seen.
 function playRound(round) {
   const { tempo, beats, notes, heard, quiet } = round
   const current = game
@@ -162,8 +167,8 @@ function playRound(round) {
   const at = (beat, run) => setTimeout(() => game === current && current.round === round && run(), current.beatOne + beat * beatMs - now)
 
   // Where the walker is on a beat: it walks the bar heard as it will the
-  // child's, and marks time before.
-  const place = (beat) => Math.max(0, Math.min(heard && beat < 0 ? beat + beats : beat, beats - 1))
+  // child's, and goes back to count.
+  const place = (beat) => (beat < -COUNT_IN ? beat + lead : Math.min(beat, beats - 1))
   for (let beat = -lead; beat < beats; beat++) {
     at(beat, () => {
       if (!quiet || beat < quiet[0] || beat >= quiet[1]) tick()
@@ -171,12 +176,14 @@ function playRound(round) {
     })
   }
   for (const note of heard ? notes : []) {
-    at(note.beat - beats, () => {
+    at(note.beat - lead, () => {
       sound(note.element)
       stage.react(note.element)
       track.sounded(note)
     })
   }
+  if (heard) showText(UI.listening)
+  at(-COUNT_IN, () => showText(UI.counting))
   if (quiet) at(quiet[1], () => track.leaveTunnel())
   at(-0.5, () => {
     showLine('your-turn')
@@ -204,9 +211,10 @@ function hit(id, velocity, at = performance.now()) {
 }
 
 function hitUnderResult(id, at) {
-  const after = onward.hit(game.quietSince, id, at)
+  const after = choice.hit(game.quietSince, id, at)
   game.quietSince = after.quietSince
-  if (after.onward && canGoOn()) goOn()
+  if (after.choice === 'again') start(game.level)
+  if (after.choice === 'next' && canGoOn()) goOn()
 }
 
 // Takes in what the rules answered.
@@ -383,6 +391,7 @@ const SHOW = {
     const readThrough = pause(round.read && !round.heard ? READING_MS : 0)
     if (round.says !== current.said) await speakThrough(round.says)
     else if (!round.again) showLine(round.says)
+    if (game === current && firstTime('count-in')) await speakThrough('count-in')
     await readThrough
     current.said = round.says
     if (game !== current) return
@@ -394,7 +403,8 @@ const SHOW = {
     if (struck.timing === 'right' && !struck.hidden) stage.cheer(struck.element)
     track.mark(struck)
   },
-  along: ({ element: id }) => void stage.react(id),
+  along: ({ element: id, before }) => void (before ? stage.refuse(id) : stage.react(id)),
+  eager: () => speakThrough('count-in'),
   unsteady: ({ why }) => speakThrough({ fast: 'too-fast', slow: 'too-slow', missed: 'try-again' }[why]),
   onward: () => speakThrough('onward'),
   tempo({ faster, clean, elements }) {
@@ -463,19 +473,17 @@ function showResult(won) {
   renderDots()
   $('result-stars').innerHTML = stars(won, 84)
   renderNext()
+  // Short of three stars, most would rather try again.
+  $('again').classList.toggle('round-go', won < 3)
+  $('next').classList.toggle('round-go', won === 3)
   $('result').hidden = false
   game.quietSince = performance.now()
   lookForUpdate()
   const current = game
   speak(`stars-${won}`).then((said) => {
-    if (!said || toldToGoOn || game !== current || !canGoOn()) return
-    toldToGoOn = true
-    speak('go-on')
+    if (said && game === current && canGoOn() && firstTime('go-on')) speak('go-on')
   })
 }
-
-// How to go on without touching the glass, said under the first result only.
-let toldToGoOn = false
 
 const nextLevel = (id) => LEVELS[LEVELS.findIndex((level) => level.id === id) + 1]
 
@@ -783,12 +791,12 @@ for (const [id, name] of [
   ['open-settings', 'gear'],
   ['close-settings', 'close'],
   ['close-players', 'close'],
-  ['again', 'again'],
   ['result-home', 'home'],
 ]) {
   $(id).innerHTML = ICONS[name]
 }
-$('next').innerHTML = portrait(onward.ONWARD, 60) + ICONS.next
+$('again').innerHTML = portrait(choice.AGAIN, 60) + ICONS.again
+$('next').innerHTML = portrait(choice.NEXT, 60) + ICONS.next
 $('logo').innerHTML = `<svg viewBox="-50 -42 100 84" width="92" height="78" aria-hidden="true"><g class="char" transform="translate(-10,6)">${character('kick', 0.55)}</g><g class="char" transform="translate(30,-20)">${character('hihat', 0.5)}</g></svg>`
 
 renderPlayers()

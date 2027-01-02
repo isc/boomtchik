@@ -181,8 +181,12 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 Les cinq défis sont en place, en onze niveaux. Choix faits en les écrivant :
 
 - **Tchik donne le pas**, joué par le module, charleston fermé : un son court, sans le retard
-  du Bluetooth audio. Il compte quatre temps avant chaque tour et ne s'arrête que dans le
-  tunnel, pas entre la mesure écoutée et la réponse.
+  du Bluetooth audio. Il ne s'arrête que dans le tunnel.
+- **Quatre temps comptés, toujours juste avant le tour de l'enfant**, y compris après une mesure
+  écoutée : une seule règle. Ils se voient : quatre marches numérotées avant la mesure, que
+  Tchik monte une à une ; la mesure s'allume quand il y entre. Au début, il attendait en
+  sautillant sur la première note, et c'était une invitation à la jouer à chaque temps compté.
+  La voix l'explique au premier tour, et une fois de plus par défi à qui joue pendant le compte.
 - **Une piste sous la scène** : Tchik y saute d'un temps à l'autre, et chaque coup laisse sa
   marque là où il est tombé. À temps, la pierre devient dorée ; sinon, une flèche la montre.
   Dans l'écho, les pierres apparaissent à l'écoute et restent : c'est déjà une ligne de la
@@ -261,8 +265,9 @@ Breaks et roulements, croches au charleston, 3/4, doubles croches, premiers morc
   L'enfant peut aussi choisir sur la carte.
 - **Le défi.** Consigne dite et montrée → démonstration (jouée par le module, avec ses
   sons) → à lui → verdict immédiat à chaque coup → étoiles.
-- **Le suivant depuis le tabouret.** Sous le résultat, un coup de grosse caisse passe au défi
-  suivant, après une seconde de silence : un enfant content tape partout.
+- **Suivant ou rejouer, depuis le tabouret.** Sous le résultat, la grosse caisse passe au défi
+  suivant et la caisse claire rejoue celui-ci, après une seconde de silence : un enfant content
+  tape partout. Sous trois étoiles, c'est « rejouer » qui est mis en avant.
 - **Les étoiles.** Une étoile pour avoir fini, deux pour « presque tout juste », trois
   pour « propre ». Jamais zéro. Les seuils se resserrent de monde en monde.
 - **L'échelle de tempo.** Un passage propre (au moins 90 % des coups dans la fenêtre,
