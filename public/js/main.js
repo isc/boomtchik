@@ -269,7 +269,7 @@ function onMidi(event, at) {
   renderKitStatus()
   const id = noteMap.get(event.note)
   if (!id) return noteHit(null, at, event)
-  const heard = { element: id, at }
+  const heard = { element: id, velocity: event.velocity, at }
   const echo = isCrosstalk(kit.lastHit, heard, game?.challenge?.together?.(game.state, at - game.beatOne))
   noteHit(id, at, { note: event.note, velocity: event.velocity, ...(echo && { echo }) })
   if (!echo) {
