@@ -76,3 +76,9 @@ export const reask = (rewrite) => ({ state, events }) => ({
   state,
   events: events.map((event) => (event.type === 'ask' ? rewrite(event, state) : event)),
 })
+
+// The same challenge, its question under another name.
+export function askedAs(type) {
+  const renamed = reask((ask) => ({ ...ask, type }))
+  return { progress, awake, create: (level) => renamed(create(level)), hit: (state, element) => renamed(hit(state, element)) }
+}

@@ -8,18 +8,21 @@ import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
 import { COUNT_IN, PULSE } from './game/beat.js'
+import * as onward from './game/onward.js'
 import { FREE_PLAY, LEVELS, MENU, WORLDS, isOpen } from './game/levels.js'
 import { createStage } from './render/stage.js'
 import { createTrack } from './render/track.js'
 import { character, lineup, portrait, stars } from './render/cast.js'
 import { ICONS } from './render/icons.js'
-import { unlockAudio } from './audio/context.js'
+import { canSound, unlockAudio } from './audio/context.js'
 import { createVoice } from './audio/voice.js'
 import { playDrum } from './audio/drums.js'
 import { playChime } from './audio/chime.js'
 import { loadPlayers, savePlayers, playing, withPlayer, withoutPlayer } from './store/players.js'
 import { loadProgress, saveProgress, forgetProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes } from './store/progress.js'
 import { createJournal } from './store/journal.js'
+import { read, write, forget } from './store/storage.js'
+import { createUpdater, LOOK_MS } from './update.js'
 import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 
 // In free play, a character says its name again once it has been left alone
@@ -29,11 +32,16 @@ const NAME_AGAIN_MS = 2500
 const DEMO_STEP_MS = 700
 // How hard the pulse is played: under the child's own hits.
 const PULSE_VELOCITY = 70
+// A bar to read is looked at this long before the pulse counts in.
+const READING_MS = 2500
 // The maker's own, which answers his home only: in the iOS app, which is no one
 // else's yet, every session goes there. In a browser, nothing leaves the device.
 const NOTEBOOK = 'https://shablagoo.online/carnet'
 // How often the notebook is sent, besides the end of every challenge.
 const NOTEBOOK_MS = 60_000
+// What the page was doing when it gave way to a newer game: { after }, the
+// challenge just finished, if any.
+const RESUME_KEY = 'boomtchik:resume'
 
 const $ = (id) => document.getElementById(id)
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -51,13 +59,13 @@ let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
 let struck = loadStruckNotes()
 // What is being played: { level, challenge, state, locked, instruction, beatOne,
-// round, said }.
+// round, said, quietSince }.
 // `challenge` is the level's rules (game/challenges.js), absent in free play;
 // `locked` while a cheer, a demonstration or a result is on, when hits are not
 // judged; `instruction` is the function that gives the instruction again;
 // `beatOne`, on the clock of performance.now(), when the bar of a round in time
 // starts; `round`, that round, as the rules gave it; `said`, the line of the
-// last instruction given.
+// last instruction given; `quietSince`, once the result is shown, the last hit.
 let game = null
 // `lastHeard`: the last hit as the kit sent it; `lastHit`: the last that was
 // not crosstalk, as the element it is.
@@ -162,14 +170,12 @@ function playRound(round) {
       track.hop(place(beat), place(beat + 1), beatMs)
     })
   }
-  for (const note of notes) {
-    if (!heard) track.stone(note)
-    else
-      at(note.beat - beats, () => {
-        sound(note.element)
-        stage.react(note.element)
-        track.stone(note)
-      })
+  for (const note of heard ? notes : []) {
+    at(note.beat - beats, () => {
+      sound(note.element)
+      stage.react(note.element)
+      track.sounded(note)
+    })
   }
   if (quiet) at(quiet[1], () => track.leaveTunnel())
   at(-0.5, () => {
@@ -192,8 +198,15 @@ function noteHit(id, at = performance.now(), more = {}) {
 function hit(id, velocity, at = performance.now()) {
   if (!game) return
   if (!game.challenge) return freeHit(id)
+  if (game.quietSince) return hitUnderResult(id, at)
   if (game.locked) return
   follow(game.challenge.hit(game.state, id, velocity, at - game.beatOne))
+}
+
+function hitUnderResult(id, at) {
+  const after = onward.hit(game.quietSince, id, at)
+  game.quietSince = after.quietSince
+  if (after.onward && canGoOn()) goOn()
 }
 
 // Takes in what the rules answered.
@@ -283,8 +296,9 @@ function celebrate(elements) {
 // question is asked. The child can leave during any wait: a handler that goes on
 // after one checks that its game is still the one being played.
 const SHOW = {
-  // meet; repeat counts the same way
+  // meet, a place on the staff included; repeat counts the same way
   present({ target, of }) {
+    if (game.level.staff) track.lone(target)
     stage.setAwake(game.challenge.awake(game.state))
     stage.point(target)
     stage.setCount(target, 0, of)
@@ -311,10 +325,22 @@ const SHOW = {
     instruct(() => void speak(`${force ?? game.level.says}-${target}`))
   },
   async correct({ element: id, elements = [id] }) {
+    track.reveal()
     celebrate(elements)
     await speakThrough(pick(PRAISES))
   },
-  hint: ({ target }) => stage.point(target),
+  hint({ target }) {
+    track.reveal()
+    stage.point(target)
+  },
+  // read
+  read({ target }) {
+    stage.point()
+    renderDots()
+    track.lone(target, game.level)
+    game.instruction = () => void speak('read')
+    opening() ? speak('read') : showLine('read')
+  },
   // ear
   async listen({ target }) {
     const current = game
@@ -346,7 +372,7 @@ const SHOW = {
     const current = game
     stage.point(...round.elements)
     renderDots(round.elements[0])
-    track.lay(round, PULSE)
+    track.lay(round, PULSE, game.level)
     // Its timers stop with it, when it is started over.
     current.round = round
     current.instruction = () => {
@@ -354,8 +380,10 @@ const SHOW = {
       return follow(current.challenge.restart(current.state))
     }
     // Said when there is something new to hit; otherwise the pulse is enough.
+    const readThrough = pause(round.read && !round.heard ? READING_MS : 0)
     if (round.says !== current.said) await speakThrough(round.says)
     else if (!round.again) showLine(round.says)
+    await readThrough
     current.said = round.says
     if (game !== current) return
     stage.point()
@@ -416,7 +444,7 @@ function start(level) {
   track.clear()
   const challenge = CHALLENGES[level.type]
   journal.note('start', { level: level.id })
-  game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, round: null, said: null }
+  game = { level, challenge, state: null, locked: false, instruction: null, beatOne: null, round: null, said: null, quietSince: null }
 
   if (!challenge) {
     stage.setAwake(level.elements)
@@ -434,12 +462,31 @@ function showResult(won) {
   stage.reset()
   renderDots()
   $('result-stars').innerHTML = stars(won, 84)
-  $('next').hidden = !nextLevel(game.level)
+  renderNext()
   $('result').hidden = false
-  speak(`stars-${won}`)
+  game.quietSince = performance.now()
+  lookForUpdate()
+  const current = game
+  speak(`stars-${won}`).then((said) => {
+    if (!said || toldToGoOn || game !== current || !canGoOn()) return
+    toldToGoOn = true
+    speak('go-on')
+  })
 }
 
-const nextLevel = (level) => LEVELS[LEVELS.indexOf(level) + 1]
+// How to go on without touching the glass, said under the first result only.
+let toldToGoOn = false
+
+const nextLevel = (id) => LEVELS[LEVELS.findIndex((level) => level.id === id) + 1]
+
+// After the last challenge, a newer game may well have another.
+const canGoOn = () => Boolean(nextLevel(game.level.id)) || updater.ready
+const renderNext = () => ($('next').hidden = !canGoOn())
+
+function goOn() {
+  if (updater.ready) return update({ after: game.level.id })
+  start(nextLevel(game.level.id))
+}
 
 function showMenu() {
   voice.stop()
@@ -449,6 +496,7 @@ function showMenu() {
   $('play').hidden = true
   $('menu').hidden = false
   renderMenu()
+  lookForUpdate()
 }
 
 // Dots under the stage: one per thing the challenge asks, the current one lit
@@ -492,6 +540,7 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => {
   if (started && document.visibilityState === 'visible') keepAwake()
   if (document.visibilityState === 'hidden') journal.flush()
+  else lookForUpdate()
 })
 
 // ---------- The notebook ----------
@@ -501,10 +550,31 @@ addEventListener('unhandledrejection', (event) => journal.note('error', { messag
 setInterval(journal.flush, NOTEBOOK_MS)
 journal.flush()
 
+// ---------- A newer game ----------
+
+const updater = createUpdater()
+
+// Taken at once on a menu no one is busy with; under a result, on the way to the
+// next challenge. Nothing is fetched during one: the pulse must not stumble.
+async function lookForUpdate() {
+  if (game && !game.quietSince) return
+  if (!(await updater.look())) return
+  if (!game) return document.querySelector('dialog[open]') || update({})
+  renderNext()
+}
+
+function update(resume) {
+  journal.flush()
+  write(RESUME_KEY, resume, sessionStorage)
+  location.reload()
+}
+
+setInterval(lookForUpdate, LOOK_MS)
+
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
-const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder }
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder, grid: ICONS.grid, place: ICONS.place, home: ICONS.place, read: ICONS.read, score: ICONS.score }
 
 function card(level) {
   const open = isOpen(level, progress.stars)
@@ -705,7 +775,7 @@ $('home').addEventListener('click', showMenu)
 $('result-home').addEventListener('click', showMenu)
 $('replay').addEventListener('click', () => game?.instruction && !game.locked && instructAgain())
 $('again').addEventListener('click', () => start(game.level))
-$('next').addEventListener('click', () => start(nextLevel(game.level)))
+$('next').addEventListener('click', goOn)
 
 for (const [id, name] of [
   ['home', 'home'],
@@ -714,15 +784,20 @@ for (const [id, name] of [
   ['close-settings', 'close'],
   ['close-players', 'close'],
   ['again', 'again'],
-  ['next', 'next'],
   ['result-home', 'home'],
 ]) {
   $(id).innerHTML = ICONS[name]
 }
+$('next').innerHTML = portrait(onward.ONWARD, 60) + ICONS.next
 $('logo').innerHTML = `<svg viewBox="-50 -42 100 84" width="92" height="78" aria-hidden="true"><g class="char" transform="translate(-10,6)">${character('kick', 0.55)}</g><g class="char" transform="translate(30,-20)">${character('hihat', 0.5)}</g></svg>`
 
 renderPlayers()
 renderMenu()
 renderKit()
+
+const resume = read(RESUME_KEY, null, sessionStorage)
+forget(RESUME_KEY, sessionStorage)
+const upNext = resume?.after && nextLevel(resume.after)
 // Several on one device: the stars should go to the right one.
-if (players.list.length > 1) openPlayers()
+if (!resume && players.list.length > 1) openPlayers()
+if (upNext && (await canSound()) && !game) start(upNext)

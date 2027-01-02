@@ -11,3 +11,12 @@ export function unlockAudio() {
   if (context?.state === 'suspended') context.resume()
   return context
 }
+
+// Whether sound comes out before the glass has been touched: the iOS app lets
+// it, a browser most often does not, and may then never answer.
+export async function canSound() {
+  unlockAudio()
+  const context = audioContext()
+  await Promise.race([context?.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 500))])
+  return context?.state === 'running'
+}

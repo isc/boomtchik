@@ -17,6 +17,10 @@ export const ICONS = {
   duo: icon('<circle cx="8" cy="12" r="4.5" fill="currentColor"/><circle cx="17" cy="12" r="4.5"/>'),
   tunnel: icon('<path d="M3.5 19v-6a8.5 8.5 0 0 1 17 0v6z" fill="currentColor"/>'),
   ladder: icon('<path d="M8 3.5v17M16 3.5v17M8 8h8M8 12.5h8M8 17h8"/>'),
+  grid: icon('<path d="M3.5 7h17M3.5 12h17M3.5 17h17"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="17" r="2" fill="currentColor"/>'),
+  place: icon('<path d="M3.5 8h17M3.5 16h17"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>'),
+  read: icon('<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>'),
+  score: icon('<circle cx="7" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17" cy="15.5" r="2.6" fill="currentColor"/><path d="M9.6 17.5V6.5l10-2v11"/>'),
   edit: icon('<path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }

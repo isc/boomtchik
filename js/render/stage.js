@@ -4,7 +4,7 @@
 // characters tapped on screen — playing without a kit.
 import { ELEMENTS, element } from '../kit/elements.js'
 import { character, rays, reach, GOLD } from './cast.js'
-import { isCalm } from './motion.js'
+import { animate, isCalm } from './motion.js'
 
 // Dots in the band's colours, scattered round the floor: x, y, whose colour, radius.
 const CONFETTI = [
@@ -43,14 +43,13 @@ function member(e) {
 
 export function createStage(root, { onTap }) {
   root.innerHTML =
-    `<svg class="stage" viewBox="0 96 800 372" preserveAspectRatio="xMidYMid meet">` +
+    `<svg class="stage" viewBox="0 88 800 380" preserveAspectRatio="xMidYMid meet">` +
     `<ellipse class="floor" cx="400" cy="340" rx="372" ry="150"/>` +
     CONFETTI.map(([x, y, id, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${element(id).color}" opacity=".55"/>`).join('') +
     ELEMENTS.map(member).join('') +
     `</svg>`
 
   const chars = new Map(ELEMENTS.map((e) => [e.id, root.querySelector(`[data-el="${e.id}"]`)]))
-  const animate = (node, frames, duration) => isCalm() || node.animate(frames, { duration, easing: 'ease-out' })
 
   // pointerdown rather than click: a drum answers as the stick lands.
   root.addEventListener('pointerdown', (event) => {

@@ -11,6 +11,13 @@
 // slows down, for as long as the child follows it. The tempo is
 // lively: a slow pulse is harder to a young child than a quick one.
 //
+// World 3, "Les signes": a rhythm read from the grid, a line for each element;
+// then everyone's place on the drum staff, met, seen from the grid, and looked
+// for from a single black note; and bars read from the staff. Three elements at a
+// time, in the three spaces a child who reads the treble clef knows as fa, la and
+// do. `read` is told in beat.js, `staff` and `black`, how it is
+// written, in render/track.js.
+//
 // `says` is the kind of voice line that gives a level's instruction, where
 // each element has its own (locale/fr.js); a round of world 2 names its line whole.
 import { DRUMS, GROUPS, ELEMENT_IDS } from '../kit/elements.js'
@@ -134,9 +141,105 @@ const BEAT = [
     climb: 8,
     rounds: Array(6).fill({ says: 'ladder-duo', tempo: 92, bars: { snare: EVEN, kick: ODD } }),
   },
-].map((level) => ({ ...level, elements: [PULSE, ...new Set(level.rounds.flatMap((round) => Object.keys(round.bars)))] }))
+]
 
-export const WORLDS = [WHO_IS_WHO, BEAT]
+// Who plays in a challenge in time: the pulse, and everyone it writes a note for.
+const inTime = (levels) =>
+  levels.map((level) => (level.rounds ? { ...level, elements: [PULSE, ...new Set(level.rounds.flatMap((round) => Object.keys(round.bars)))] } : level))
+
+const SPACES = ['kick', 'floor', 'snare']
+const UPPER = ['tom2', 'tom1', 'hihat']
+// Everyone is known by now: whoever is hit instead says its name.
+const places = (id, elements) => ({ id, type: 'place', says: 'place', staff: true, elements, known: ELEMENT_IDS })
+const reading = (id, elements, questions) => ({ id, type: 'read', staff: true, black: true, elements, questions })
+const bars = (says, tempo, bars) => ({ says, tempo, bars })
+
+const SIGNS = [
+  {
+    id: 'grid-1',
+    type: 'grid',
+    window: 150,
+    read: true,
+    rounds: [
+      bars('grid', 96, { snare: EVEN, kick: ODD }),
+      bars('grid', 96, { snare: '....x.x.....x.x.', kick: 'x.x.....x.x.....' }),
+      bars('grid', 96, { snare: '..x.x.....x.x...', kick: 'x.......x.......' }),
+      bars('grid', 100, { snare: '..x...x...x.....', kick: 'x...x...x.......' }),
+    ],
+  },
+  {
+    id: 'grid-2',
+    type: 'grid',
+    window: 150,
+    read: true,
+    rounds: [
+      bars('grid-three', 92, { snare: 'x.x.............', tom1: '....x.x.........', floor: '........x.x.x...' }),
+      bars('grid-three', 92, { tom1: 'x.x.............', snare: '....x.x.........', floor: '........x.x.x.x.' }),
+      bars('grid-three', 92, { snare: '..x.......x.....', floor: '......x.......x.', kick: ODD }),
+      bars('grid-three', 96, { snare: '..x.x.....x.x...', floor: '......x.......x.', kick: 'x.......x.......' }),
+    ],
+  },
+  places('place-1', SPACES),
+  {
+    id: 'home-1',
+    type: 'home',
+    window: 150,
+    read: true,
+    staff: 'glide',
+    rounds: [
+      bars('home', 92, { snare: EVEN, kick: ODD }),
+      bars('home', 92, { snare: '..x.x.....x.x...', kick: 'x.......x.......' }),
+      bars('home', 96, { snare: '..x.......x.....', floor: '......x.......x.', kick: ODD }),
+    ],
+  },
+  reading('read-1', SPACES, 6),
+  {
+    id: 'score-1',
+    type: 'score',
+    window: 150,
+    read: true,
+    staff: true,
+    rounds: [
+      bars('score', 92, { snare: 'x.x.x...x.x.x...' }),
+      bars('score', 92, { snare: '..x.......x.....', kick: ODD }),
+      bars('score', 92, { snare: 'x.x.....x.x.....', floor: '....x.......x...' }),
+      bars('score', 96, { snare: '....x.......x...', floor: '..x.......x.....', kick: 'x.......x.......' }),
+    ],
+  },
+  places('place-2', UPPER),
+  reading('read-2', [...SPACES, ...UPPER], 8),
+  {
+    id: 'score-2',
+    type: 'score',
+    window: 120,
+    read: true,
+    staff: true,
+    rounds: [
+      bars('score-eighths', 84, { snare: 'x.x.xxx.x.x.xxx.' }),
+      bars('score-eighths', 84, { snare: 'xxx.xxx.x.x.x...' }),
+      bars('score-eighths', 84, { snare: '..xx......xx....', kick: ODD }),
+      bars('score-eighths', 84, { tom1: 'xxx.............', snare: '....xxx.........', floor: '........xxx.x...' }),
+    ],
+  },
+  places('place-3', ['ride', 'crash']),
+  reading('read-3', ELEMENT_IDS, 10),
+  {
+    id: 'score-3',
+    type: 'score',
+    window: 150,
+    read: true,
+    staff: true,
+    black: true,
+    rounds: [
+      bars('score-black', 92, { snare: EVEN, kick: ODD }),
+      bars('score-black', 92, { tom1: 'x.x.............', snare: '....x.x.........', floor: '........x.x.x...' }),
+      bars('score-black', 92, { snare: '..x.......x.....', floor: '......x.......x.', kick: ODD }),
+      bars('score-black', 96, { snare: '..x...x...x.....', kick: ODD, crash: '..............x.' }),
+    ],
+  },
+]
+
+export const WORLDS = [WHO_IS_WHO, BEAT, SIGNS].map(inTime)
 export const LEVELS = WORLDS.flat()
 
 // Free play, world 0: no goal, everyone awake.

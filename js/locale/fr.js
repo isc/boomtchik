@@ -55,6 +55,18 @@ export const UI = {
     'ladder-1': 'L’échelle : plus vite !',
     'ladder-2': 'L’échelle : plus lentement',
     'ladder-3': 'L’échelle de Boom et Tak',
+    'grid-1': 'La grille',
+    'grid-2': 'La grille à trois',
+    'place-1': 'Les maisons : en bas',
+    'place-2': 'Les maisons : en haut',
+    'place-3': 'Les maisons : tout en haut',
+    'home-1': 'Chacun chez soi',
+    'read-1': 'Lecture éclair : à trois',
+    'read-2': 'Lecture éclair : à six',
+    'read-3': 'Lecture éclair : toute la bande',
+    'score-1': 'La partition',
+    'score-2': 'La partition qui trotte',
+    'score-3': 'La partition des grands',
   },
   players: {
     nameless: 'Qui joue ?',
@@ -63,7 +75,7 @@ export const UI = {
     remove: 'Retirer ce joueur',
     removeForGood: 'Ses étoiles seront perdues. Retirer quand même ?',
   },
-  worlds: ['Qui est qui ?', 'Le battement'],
+  worlds: ['Qui est qui ?', 'Le battement', 'Les signes'],
   kit: {
     none: 'Aucune batterie détectée. Branche-la en USB ou en Bluetooth, puis touche « Chercher ».',
     noneToPair: 'Aucune batterie détectée. Branche-la en USB, ou appaire-la en Bluetooth ci-dessous.',
@@ -86,6 +98,18 @@ const band = new Intl.ListFormat('fr', { type: 'conjunction' })
 // What a challenge is called on its menu card: a meeting by who is met.
 export const levelTitle = (level) =>
   level.type === 'meet' ? `La rencontre : ${band.format(level.elements.map((id) => element(id).nick))}` : UI.levels[level.id]
+
+// Where each lives on the drum staff, as the treble clef names the place.
+const PLACES = {
+  kick: 'le fa du bas',
+  floor: 'le la du bas',
+  snare: 'le do du milieu',
+  tom2: 'le ré, juste après le do',
+  tom1: 'le mi du haut',
+  ride: 'le fa du haut',
+  hihat: 'le sol du haut',
+  crash: 'le la, tout en haut',
+}
 
 const spokenNick = (e) => SPOKEN_NICKS[e.id] ?? e.nick
 const spokenName = (e) => SPOKEN_NAMES[e.id] ?? NAMES[e.id]
@@ -116,12 +140,20 @@ export const LINES = {
   'ladder-up': { text: 'On grimpe à l’échelle avec Tak, de plus en plus vite !', mood: 'excited' },
   'ladder-down': { text: 'On descend l’échelle avec Doum, de moins en moins vite !', mood: 'happy' },
   'ladder-duo': { text: 'On grimpe à l’échelle : Boom, Tak, chacun son tour !', say: 'On grimpe à l’échelle : Boum, Tak, chacun son tour !', mood: 'excited' },
+  grid: { text: 'Lis la grille : chacun a sa ligne, joue chaque pierre !', mood: 'happy' },
+  'grid-three': { text: 'Ils sont trois sur la grille : lis bien, puis joue !', mood: 'happy' },
+  home: { text: 'Regarde, chacun rentre dans sa maison ! Et maintenant, joue !', mood: 'happy' },
+  read: { text: 'Qui habite ici ? Lis la note, et joue-la !', mood: 'happy' },
+  score: { text: 'Lis la partition, puis joue ! Quand il y a un soupir, on attend.', mood: 'happy' },
+  'score-eighths': { text: 'Voici des croches : deux coups dans le même pas !', mood: 'happy' },
+  'score-black': { text: 'Comme les grands : toutes les notes sont noires ! Lis, puis joue !', mood: 'excited' },
   onward: { text: 'On continue, tu vas y arriver !', mood: 'happy' },
   louder: { text: 'Encore plus fort, vas-y !', mood: 'excited' },
   'praise-1': { text: 'Bravo !', mood: 'excited' },
   'praise-2': { text: 'Super !', mood: 'excited' },
   'praise-3': { text: 'Oui, c’est ça !', mood: 'excited' },
   'praise-4': { text: 'Génial !', mood: 'excited' },
+  'go-on': { text: 'Pour continuer, tape sur Boom !', say: 'Pour continuer, tapp sur Boum !', mood: 'happy' },
   'stars-1': { text: 'Une étoile ! Tu as joué jusqu’au bout !', mood: 'happy' },
   'stars-2': { text: 'Deux étoiles ! Bravo !', mood: 'excited' },
   'stars-3': { text: 'Trois étoiles ! C’est parfait !', mood: 'excited' },
@@ -131,6 +163,7 @@ for (const e of ELEMENTS) {
   LINES[`intro-${e.id}`] = about(e, 'excited', (n, name) => `Moi, c’est ${n}, ${name} !`)
   LINES[`meet-${e.id}`] = about(e, 'happy', (n, name) => `Voici ${n}, ${name}. Tape dessus trois fois !`)
   LINES[`find-${e.id}`] = about(e, 'happy', (n, name) => `Tape sur ${n}, ${name} !`)
+  LINES[`place-${e.id}`] = about(e, 'happy', (n) => `La maison de ${n}, c’est ${PLACES[e.id]} ! Joue-la trois fois !`)
   LINES[`real-${e.id}`] = about(e, 'happy', (_, name) => `Tape sur ${name} !`)
 }
 
