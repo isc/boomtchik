@@ -151,6 +151,8 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
   proches du tom 1 et de la crash.
 - **Un rebond n'est pas un deuxième essai** : le même mauvais pad retouché en moins de 200 ms ne
   compte qu'une fois. Sinon l'indice, prévu après deux erreurs, venait dès la première.
+- **Un voisin secoué n'est pas un essai** : si un pad frôlé arrive juste avant le bon coup, plus
+  fort, la réponse compte comme trouvée du premier coup.
 - **Le son joué est celui du pad** : l'appli renvoie au module la dernière note que le pad a
   lui-même envoyée. Le charleston en a une ouvert et une autre fermé, une cymbale une au
   centre et une autre au bord, et elles ne sonnent pas pareil.

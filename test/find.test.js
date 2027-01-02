@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { create as createFind, hit as findHit, progress, drawTargets, HINT_AFTER, BOUNCE_MS } from '../public/js/game/find.js'
+import { CROSSTALK_MS } from '../public/js/midi/crosstalk.js'
 
 // A deterministic stand-in for Math.random.
 function seeded(seed = 1) {
@@ -69,6 +70,18 @@ describe('find', () => {
     for (const [element, at] of [[another, 1010], [other, 1000 + BOUNCE_MS]]) {
       expect(findHit(missed, element, 90, at).events[0]).toEqual({ type: 'wrong', element, hinted: true })
     }
+  })
+
+  it('forgives a neighbour the right hit shook, reported just before it, and nothing else', () => {
+    const { state } = createFind({ elements: TRIO, questions: 3, random: seeded() })
+    const target = findTarget(state)
+    const [other, another] = TRIO.filter((e) => e !== target)
+    const firstTry = (from, velocity, at) => findHit(from, target, velocity, at).events[0].firstTry
+    const shaken = findHit(state, other, 17, 1000).state
+    expect(firstTry(shaken, 127, 1005)).toBe(true)
+    expect(firstTry(shaken, 127, 1000 + CROSSTALK_MS)).toBe(false)
+    expect(firstTry(shaken, 10, 1005)).toBe(false)
+    expect(firstTry(findHit(shaken, another, 90, 2000).state, 127, 2005)).toBe(false)
   })
 
   it('lets an element that is not part of the challenge stay quiet, and counts the miss', () => {
