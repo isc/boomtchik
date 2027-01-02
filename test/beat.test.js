@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { create, hit, end, restart, progress, BOUNCE_MS, EASE } from '../public/js/game/beat.js'
+import { create, hit, end, restart, together, progress, BOUNCE_MS, EASE } from '../public/js/game/beat.js'
 
 // At 120 a beat lasts 500 ms.
-const march = (rounds = 1) => ({ window: 120, rounds: Array.from({ length: rounds }, () => ({ element: 'snare', tempo: 120, bar: 'x.x.x.x.' })) })
+const march = (rounds = 1) => ({ window: 120, rounds: Array.from({ length: rounds }, () => ({ says: 'march-snare', tempo: 120, bars: { snare: 'x.x.x.x.' } })) })
 
 // Plays hits at these times, and returns the state and the timing of each.
 function play(state, times, element = 'snare') {
@@ -19,7 +19,17 @@ const types = (events) => events.map((e) => e.type)
 describe('a hit in time', () => {
   it('opens with the round to play', () => {
     expect(create(march()).events).toEqual([
-      { type: 'round', target: 'snare', tempo: 120, beats: 4, notes: [0, 1, 2, 3], heard: false, again: false },
+      {
+        type: 'round',
+        says: 'march-snare',
+        tempo: 120,
+        quiet: null,
+        heard: false,
+        beats: 4,
+        elements: ['snare'],
+        notes: [0, 1, 2, 3].map((beat) => ({ beat, element: 'snare' })),
+        again: false,
+      },
     ])
   })
 
@@ -28,7 +38,7 @@ describe('a hit in time', () => {
   })
 
   it('falls on half beats too', () => {
-    const { state } = create({ window: 120, heard: true, rounds: [{ element: 'snare', tempo: 120, bar: 'xxx...x.' }] })
+    const { state } = create({ window: 120, heard: true, rounds: [{ tempo: 120, bars: { snare: 'xxx...x.' } }] })
     expect(play(state, [0, 250, 500, 1500]).timings).toEqual(['right', 'right', 'right', 'right'])
   })
 
@@ -87,5 +97,67 @@ describe('the end of a round', () => {
   it('gives three stars for a clean march, and how late it was as a rule', () => {
     const { state } = play(create(march()).state, [30, 540, 1020, 1530])
     expect(end(state).events.at(-1)).toEqual({ type: 'done', stars: 3, offset: 30 })
+  })
+})
+
+describe('a tunnel', () => {
+  it('does not tell how the hits inside it fall', () => {
+    const { state } = create({ window: 120, rounds: [{ tempo: 120, bars: { snare: 'x.x.x.x.' }, quiet: [1, 3] }] })
+    const hidden = [0, 510, 1010, 1510].map((at) => hit(state, 'snare', 100, at).events[0].hidden)
+    expect(hidden).toEqual([false, true, true, false])
+  })
+})
+
+describe('two elements', () => {
+  const duo = (snare, kick) => create({ window: 120, rounds: [{ tempo: 120, bars: { snare, kick } }] })
+  const playBoth = (state, hits) => hits.reduce((s, [at, element]) => hit(s, element, 100, at).state, state)
+
+  it('takes each for its own notes', () => {
+    const { state } = duo('..x...x.', 'x...x...')
+    const out = playBoth(state, [[0, 'kick'], [500, 'snare'], [1000, 'snare'], [1500, 'snare']])
+    expect(out.hits.map((h) => h.timing)).toEqual(['right', 'right', 'stray', 'right'])
+  })
+
+  it('takes both at once, one not being the bounce of the other', () => {
+    const { state } = duo('x.x.', 'x.x.')
+    const out = playBoth(state, [[0, 'kick'], [20, 'snare'], [490, 'snare'], [510, 'kick']])
+    expect(end(out).events[1].stars).toBe(3)
+  })
+
+  it('knows when both are to be hit at once', () => {
+    const { state } = duo('..x...x.', 'x.x.x.x.')
+    expect(together(state, 480)).toEqual(['snare', 'kick'])
+    expect(together(state, 1020)).toEqual([])
+    expect(together(state, -2000)).toEqual([])
+  })
+
+  it('asks to listen again when the wrong one is hit', () => {
+    const { state } = duo('..x...x.', 'x...x...')
+    expect(end(playBoth(state, [[0, 'snare'], [500, 'kick'], [1000, 'snare'], [1500, 'kick']])).events[0].why).toBe('missed')
+  })
+})
+
+describe('a tempo that follows the child', () => {
+  const ladder = (climb) => create({ ...march(3), climb }).state
+  const clean = (tempo) => [0, 1, 2, 3].map((beat) => (beat * 60000) / tempo)
+
+  it('goes one step on after a clean round, and judges on the new tempo', () => {
+    const first = end(play(ladder(8), clean(120)).state)
+    expect(first.events).toMatchObject([{ type: 'tempo', faster: true, clean: true, elements: ['snare'] }, { type: 'round', tempo: 128 }])
+    expect(play(first.state, clean(128)).timings).toEqual(['right', 'right', 'right', 'right'])
+  })
+
+  it('goes back a step when it was too much, without playing the round again', () => {
+    const { state, events } = end(ladder(8))
+    expect(events).toMatchObject([{ type: 'tempo', faster: false, clean: false }, { type: 'round', tempo: 112, again: false }])
+    expect(progress(state).index).toBe(1)
+  })
+
+  it('stays where it is in between', () => {
+    expect(end(play(ladder(8), [0, 500]).state).events).toMatchObject([{ type: 'correct' }, { type: 'round', tempo: 120 }])
+  })
+
+  it('goes down as well', () => {
+    expect(end(play(ladder(-8), clean(120)).state).events).toMatchObject([{ type: 'tempo', faster: false }, { tempo: 112 }])
   })
 })

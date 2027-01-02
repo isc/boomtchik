@@ -26,14 +26,22 @@ describe('levels', () => {
       const { index, total, target } = challenge.progress(state)
       expect(index).toBe(0)
       expect(total).toBeGreaterThan(0)
-      expect(events[0].target ?? events[0].sequence[0]).toBe(target)
+      expect(events[0].target ?? (events[0].elements ?? events[0].sequence)[0]).toBe(target)
       expect(challenge.awake(state)).toContain(target)
-      expect(challenge.hit(state, target, 100, 0).events.length).toBeGreaterThan(0)
+      expect(challenge.hit(state, target, 100, 0).events.length, level.id).toBeGreaterThan(0)
     }
   })
 
-  it('leaves the last half beat of a bar silent, where a round ends', () => {
-    for (const { rounds = [] } of LEVELS) for (const { bar } of rounds) expect(bar).toMatch(/^x[x.]*\.$/)
+  it('leaves the last half beat of a bar silent, where a round ends, and comes out of every tunnel', () => {
+    for (const { rounds = [] } of LEVELS) {
+      for (const { bars, quiet } of rounds) {
+        const written = Object.values(bars)
+        expect(new Set(written.map((bar) => bar.length)).size).toBe(1)
+        expect(written.some((bar) => bar.startsWith('x'))).toBe(true)
+        for (const bar of written) expect(bar).toMatch(/^[x.]*\.$/)
+        if (quiet) expect(quiet[1] * 2).toBeLessThan(written[0].length)
+      }
+    }
   })
 
   it('opens a level once the one before is finished', () => {

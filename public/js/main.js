@@ -50,8 +50,8 @@ let struck = loadStruckNotes()
 // `locked` while a cheer, a demonstration or a result is on, when hits are not
 // judged; `instruction` is the function that gives the instruction again;
 // `beatOne`, on the clock of performance.now(), when the bar of a round in time
-// starts; `round`, that round, as the rules gave it; `said`, the element its
-// instruction was last given for.
+// starts; `round`, that round, as the rules gave it; `said`, the line of the
+// last instruction given.
 let game = null
 // `lastHeard`: the last hit as the kit sent it; `lastHit`: the last that was
 // not crosstalk, as the element it is.
@@ -131,14 +131,15 @@ function tick() {
 
 // Plays a round in time (game/beat.js): the count-in, the bar if it is to be
 // heard first, then the child's own, the pulse going on throughout. Every
-// moment is set from the same start, so that none drifts.
-function playRound({ target, tempo, beats, notes, heard }) {
+// moment is set from the same start, so that none drifts. In a tunnel, the
+// pulse is neither heard nor seen.
+function playRound(round) {
+  const { tempo, beats, notes, heard, quiet } = round
   const current = game
   const beatMs = 60000 / tempo
   const lead = COUNT_IN + (heard ? beats : 0)
   const now = performance.now()
   current.beatOne = now + 100 + lead * beatMs
-  const { round } = current
   const at = (beat, run) => setTimeout(() => game === current && current.round === round && run(), current.beatOne + beat * beatMs - now)
 
   // Where the walker is on a beat: it walks the bar heard as it will the
@@ -146,19 +147,20 @@ function playRound({ target, tempo, beats, notes, heard }) {
   const place = (beat) => Math.max(0, Math.min(heard && beat < 0 ? beat + beats : beat, beats - 1))
   for (let beat = -lead; beat < beats; beat++) {
     at(beat, () => {
-      tick()
+      if (!quiet || beat < quiet[0] || beat >= quiet[1]) tick()
       track.hop(place(beat), place(beat + 1), beatMs)
     })
   }
   for (const note of notes) {
     if (!heard) track.stone(note)
     else
-      at(note - beats, () => {
-        sound(target)
-        stage.react(target)
+      at(note.beat - beats, () => {
+        sound(note.element)
+        stage.react(note.element)
         track.stone(note)
       })
   }
+  if (quiet) at(quiet[1], () => track.leaveTunnel())
   at(-0.5, () => {
     showLine('your-turn')
     track.open()
@@ -228,7 +230,7 @@ function onMidi(event, at) {
   const id = noteMap.get(event.note)
   if (!id) return
   const heard = { element: id, at }
-  const echo = isCrosstalk(kit.lastHit, heard)
+  const echo = isCrosstalk(kit.lastHit, heard, game?.challenge?.together?.(game.state, at - game.beatOne))
   if (!echo) {
     kit.lastHit = heard
     setStruck(event.note, id)
@@ -248,6 +250,13 @@ addEventListener('keydown', (event) => {
 })
 
 // ---------- Playing a challenge ----------
+
+function celebrate(elements) {
+  for (const id of elements) {
+    stage.react(id)
+    stage.cheer(id)
+  }
+}
 
 // What each event of the rules looks and sounds like. A handler that returns
 // a promise holds the events after it: a cheer is heard out before the next
@@ -277,20 +286,19 @@ const SHOW = {
   },
   // find
   ask({ target, force }) {
-    stage.point(null)
+    stage.point()
     renderDots()
     instruct(() => void speak(`${force ?? game.level.says}-${target}`))
   },
-  async correct({ element: id }) {
-    stage.react(id)
-    stage.cheer(id)
+  async correct({ element: id, elements = [id] }) {
+    celebrate(elements)
     await speakThrough(pick(PRAISES))
   },
   hint: ({ target }) => stage.point(target),
   // ear
   async listen({ target }) {
     const current = game
-    stage.point(null)
+    stage.point()
     renderDots()
     if (opening()) await speakThrough('listen')
     else showLine('listen')
@@ -313,13 +321,12 @@ const SHOW = {
     stage.refuse(id)
     await pause(400)
   },
-  // march, echo
+  // beat.js
   async round(round) {
     const current = game
-    stage.point(round.target)
-    renderDots(round.target)
-    track.lay(round.beats, PULSE, element(round.target).color)
-    const says = `${game.level.says}-${round.target}`
+    stage.point(...round.elements)
+    renderDots(round.elements[0])
+    track.lay(round, PULSE)
     // Its timers stop with it, when it is started over.
     current.round = round
     current.instruction = () => {
@@ -327,21 +334,25 @@ const SHOW = {
       return follow(current.challenge.restart(current.state))
     }
     // Said when there is something new to hit; otherwise the pulse is enough.
-    if (round.target !== current.said) await speakThrough(says)
-    else if (!round.again) showLine(says)
-    current.said = round.target
+    if (round.says !== current.said) await speakThrough(round.says)
+    else if (!round.again) showLine(round.says)
+    current.said = round.says
     if (game !== current) return
-    stage.point(null)
+    stage.point()
     playRound(round)
   },
-  struck({ element: id, beat, note, timing }) {
-    stage.react(id)
-    if (timing === 'right') stage.cheer(id)
-    track.mark(beat, note, timing)
+  struck(struck) {
+    stage.react(struck.element)
+    if (struck.timing === 'right' && !struck.hidden) stage.cheer(struck.element)
+    track.mark(struck)
   },
   along: ({ element: id }) => void stage.react(id),
   unsteady: ({ why }) => speakThrough({ fast: 'too-fast', slow: 'too-slow', missed: 'try-again' }[why]),
   onward: () => speakThrough('onward'),
+  tempo({ faster, clean, elements }) {
+    if (clean) celebrate(elements)
+    return speakThrough(`${clean ? 'on' : 'back'}-${faster ? 'faster' : 'slower'}`)
+  },
   // all: the element hit names itself, then the instruction comes back
   wrong({ element: id, hinted }) {
     stage.react(id)
@@ -460,7 +471,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------- Menu ----------
 
 // What sets two challenges with the same band apart, for who does not read.
-const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo }
+const BADGES = { find: '?', ear: ICONS.speaker, repeat: ICONS.repeat, force: ICONS.force, march: ICONS.march, echo: ICONS.echo, duo: ICONS.duo, tunnel: ICONS.tunnel, ladder: ICONS.ladder }
 
 function card(level) {
   const open = isOpen(level, progress.stars)

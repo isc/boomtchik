@@ -9,8 +9,9 @@ its character jumps and says who it is.
 names of the eight elements: free play, meeting the band three at a time,
 "Tape sur…" where the voice names an element and the child finds it, then
 finding them by ear, repeating a sequence from memory, and hitting soft or
-loud. World 2, "Le battement", starts on timing: walking in step with a pulse
-the kit itself plays, and giving a bar back. The drum staff and songs come next; the whole plan is in
+loud. World 2, "Le battement", is about timing: walking in step with a pulse
+the kit itself plays, giving a bar back, two elements at once, keeping on through
+a silence, and a tempo that climbs. The drum staff and songs come next; the whole plan is in
 [docs/conception.md](docs/conception.md) (in French, like the game).
 
 ## Playing

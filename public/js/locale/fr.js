@@ -48,6 +48,13 @@ export const UI = {
     'march-2': 'Marcher avec le pied',
     'echo-1': 'L’écho',
     'echo-2': 'L’écho qui trotte',
+    'duo-1': 'À deux, chacun son tour',
+    'duo-2': 'À deux, tous ensemble',
+    'tunnel-1': 'Le tunnel',
+    'tunnel-2': 'Le long tunnel',
+    'ladder-1': 'L’échelle : plus vite !',
+    'ladder-2': 'L’échelle : plus lentement',
+    'ladder-3': 'L’échelle de Boom et Tak',
   },
   worlds: ['Qui est qui ?', 'Le battement'],
   kit: {
@@ -90,6 +97,18 @@ export const LINES = {
   'too-fast': { text: 'Pas si vite, écoute bien Tchik !', mood: 'happy' },
   'too-slow': { text: 'Un peu plus vite, suis bien Tchik !', mood: 'happy' },
   'try-again': { text: 'On recommence, écoute bien !', mood: 'happy' },
+  'on-faster': { text: 'Bravo ! Et maintenant, un peu plus vite !', mood: 'excited' },
+  'on-slower': { text: 'Bravo ! Et maintenant, un peu moins vite !', mood: 'excited' },
+  'back-faster': { text: 'On reprend un peu plus vite !', mood: 'happy' },
+  'back-slower': { text: 'On reprend un peu moins vite !', mood: 'happy' },
+  'turns-hands': { text: 'Chacun son tour : écoute Tak et Doum, puis réponds-leur !', mood: 'happy' },
+  'turns-foot': { text: 'Chacun son tour : écoute Boom et Tak, puis réponds-leur !', say: 'Chacun son tour : écoute Boum et Tak, puis réponds-leur !', mood: 'happy' },
+  'both-hands': { text: 'Les deux mains ensemble : Tak et Doum en même temps !', mood: 'happy' },
+  'both-foot': { text: 'La main et le pied ensemble : Tak et Boom en même temps !', say: 'La main et le pied ensemble : Tak et Boum en même temps !', mood: 'happy' },
+  'foot-and-snare': { text: 'Marche avec Boom, et ajoute Tak un pas sur deux !', say: 'Marche avec Boum, et ajoute Tak un pas sur deux !', mood: 'happy' },
+  'ladder-up': { text: 'On grimpe à l’échelle avec Tak, de plus en plus vite !', mood: 'excited' },
+  'ladder-down': { text: 'On descend l’échelle avec Doum, de moins en moins vite !', mood: 'happy' },
+  'ladder-duo': { text: 'On grimpe à l’échelle : Boom, Tak, chacun son tour !', say: 'On grimpe à l’échelle : Boum, Tak, chacun son tour !', mood: 'excited' },
   onward: { text: 'On continue, tu vas y arriver !', mood: 'happy' },
   louder: { text: 'Encore plus fort, vas-y !', mood: 'excited' },
   'praise-1': { text: 'Bravo !', mood: 'excited' },
@@ -112,6 +131,7 @@ for (const e of DRUMS.map(element)) {
   LINES[`soft-${e.id}`] = about(e, 'happy', (n, name) => `Réveille ${n}, ${name}, tout doucement !`)
   LINES[`march-${e.id}`] = about(e, 'happy', (n) => `Marche avec Tchik : un coup sur ${n} à chaque pas !`)
   LINES[`echo-${e.id}`] = about(e, 'happy', (n) => `Écoute bien ${n}, puis réponds-lui pareil !`)
+  LINES[`tunnel-${e.id}`] = about(e, 'happy', (n) => `Attention, un tunnel ! Continue tout seul sur ${n} !`)
   LINES[`loud-${e.id}`] = about(e, 'excited', (n, name) => `Tape très fort sur ${n}, ${name} !`)
 }
 

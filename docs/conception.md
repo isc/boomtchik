@@ -178,12 +178,11 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 > les motifs de coordination (monde 4), elle part bas et monte, comme le mode strict
 > d'Arabesque. À confirmer avec lui dès le premier essai.
 
-Les défis 1 et 2 sont en place, sur deux niveaux chacun (les mains puis le pied ; des
-noires puis des croches). Choix faits en les écrivant :
+Les cinq défis sont en place, en onze niveaux. Choix faits en les écrivant :
 
 - **Tchik donne le pas**, joué par le module, charleston fermé : un son court, sans le retard
-  du Bluetooth audio. Il compte quatre temps avant chaque tour et ne s'arrête jamais, même
-  entre la mesure écoutée et la réponse.
+  du Bluetooth audio. Il compte quatre temps avant chaque tour et ne s'arrête que dans le
+  tunnel, pas entre la mesure écoutée et la réponse.
 - **Une piste sous la scène** : Tchik y saute d'un temps à l'autre, et chaque coup laisse sa
   marque là où il est tombé. À temps, la pierre devient dorée ; sinon, une flèche la montre.
   Dans l'écho, les pierres apparaissent à l'écoute et restent : c'est déjà une ligne de la
@@ -192,7 +191,17 @@ noires puis des croches). Choix faits en les écrivant :
   taper partout tomberait toujours juste.
 - **Un cran plus bas** : sous la moitié de coups à temps, le tour revient une fois, avec 30 ms
   de plus. La voix dit ce qui a surtout manqué : trop vite, trop lent, ou pas assez de coups.
-- **Tempos** de 92 à 124 : pas encore ajustés au tempo naturel de l'enfant.
+- **À deux** : une ligne de piste par élément, à écouter d'abord. Chacun son tour, puis
+  ensemble, puis le pied à chaque temps et la caisse claire un temps sur deux. Là où deux
+  éléments tombent ensemble, le filtre des pads qui vibrent à côté est levé pour ces deux-là :
+  il prendrait la deuxième main pour un écho de la première.
+- **Le tunnel** : deux temps sans pulsation, puis quatre, six et huit. Il cache aussi les
+  marques, et aucun éclat ne salue les coups : on découvre à la sortie.
+- **L'échelle** : 8 à la noire de plus (ou de moins, quand elle descend) après un tour à 80 %
+  juste, un cran en arrière sous la moitié, et jamais de tour rejoué. La descente est un
+  défi à part entière : tenir un tempo lent est plus difficile.
+- **Tempo de départ** fixe, de 92 à 124 : le défi « tape comme tu veux », qui mesurerait le
+  tempo naturel de l'enfant, reste à faire.
 - Le rythme n'est pas encore dit à la voix avant d'être joué.
 
 ### Monde 3 — « Les signes » (de la grille à la portée)
@@ -432,8 +441,8 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
    Android, kit branché en USB, et sans kit.
 3. **L'enveloppe iOS**, pour jouer sur iPad ou iPhone en Bluetooth.
    Entre-temps, **la suite du monde 1** : à l'oreille, de mémoire, fort et doux.
-4. **Le monde 2** — moteur de timing, la marche et l'écho : en place. Restent le réglage du
-   retard, « à deux », le tunnel et l'échelle de tempo.
+4. **Le monde 2** — moteur de timing, les cinq défis : en place. Restent le réglage du
+   retard, le tempo naturel et le concert.
 5. **Le journal du parent**, la série de jours, la séance du jour.
 6. **Les mondes 3 à 5** — grille, portée, premier rythme, chansons.
 

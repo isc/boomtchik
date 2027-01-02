@@ -13,4 +13,10 @@ describe('isCrosstalk', () => {
     expect(isCrosstalk(snare, { element: 'tom1', at: 1000 + CROSSTALK_MS })).toBe(false)
     expect(isCrosstalk(null, snare)).toBe(false)
   })
+
+  it('lets through two elements asked for at once, and only those', () => {
+    const kick = { element: 'kick', at: 0 }
+    expect(isCrosstalk(kick, { element: 'snare', at: 10 }, ['snare', 'kick'])).toBe(false)
+    expect(isCrosstalk(kick, { element: 'tom1', at: 10 }, ['snare', 'kick'])).toBe(true)
+  })
 })
