@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createNoteMap, learn, notesOf, DEFAULT_NOTES, noteOf } from '../public/js/kit/noteMap.js'
+import { createNoteMap, learn, notesOf, DEFAULT_NOTES, noteOf, remember } from '../public/js/kit/noteMap.js'
 import { ELEMENT_IDS } from '../public/js/kit/elements.js'
 
 describe('note map', () => {
@@ -33,14 +33,27 @@ describe('note map', () => {
 })
 
 describe('noteOf', () => {
-  it('plays a pad back by its main zone, or by the note it was taught with', () => {
-    expect(noteOf({}, 'kick')).toBe(36)
-    expect(noteOf({ 60: 'kick' }, 'kick')).toBe(60)
+  const played = (...notes) => notes.reduce(remember, [])
+
+  it('plays a pad back by its main zone until it is hit: the hi-hat open', () => {
+    expect(noteOf(createNoteMap(), [], 'kick')).toBe(36)
+    expect(noteOf(createNoteMap(), [], 'hihat')).toBe(46)
   })
 
-  it('leaves a default note to the element it was given to', () => {
-    const learnt = { 49: 'ride', 51: 'crash' }
-    expect(noteOf(learnt, 'ride')).toBe(49)
-    expect(noteOf({ 49: 'ride' }, 'crash')).toBe(55)
+  it('then plays the note the pad sent last', () => {
+    const map = createNoteMap()
+    expect(noteOf(map, played(42, 38), 'hihat')).toBe(42)
+    expect(noteOf(map, played(42, 38, 46), 'hihat')).toBe(46)
+    expect(noteOf(map, played(49, 55), 'crash')).toBe(55)
+  })
+
+  it('does not take the pedal for the pad', () => {
+    expect(noteOf(createNoteMap(), played(46, 44), 'hihat')).toBe(46)
+  })
+
+  it('leaves a note to the element it was given to', () => {
+    const map = createNoteMap({ 49: 'ride' })
+    expect(noteOf(map, played(49), 'ride')).toBe(49)
+    expect(noteOf(map, played(49), 'crash')).toBe(55)
   })
 })

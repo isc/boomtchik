@@ -149,6 +149,9 @@ Les défis 1 à 5 sont en place. Choix faits en les écrivant :
 - **« Qui a joué ? »** n'a pas de rideau : rien ne bouge à l'écran quand l'élément sonne,
   ce qui suffit à ne pas le trahir. À trois, puis à six, sans le tom 2 ni la ride, trop
   proches du tom 1 et de la crash.
+- **Le son joué est celui du pad** : l'appli renvoie au module la dernière note que le pad a
+  lui-même envoyée. Le charleston en a une ouvert et une autre fermé, une cymbale une au
+  centre et une autre au bord, et elles ne sonnent pas pareil.
 - **« Jacques a dit »** : un coup à côté fait réécouter la suite et la reprendre au début ;
   après deux, chaque élément est montré à son tour. Deux coups de suite sur le même pad
   sont pris pour un rebond de la baguette : aucune suite ne répète un élément.

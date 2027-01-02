@@ -3,7 +3,7 @@
 // are the pure modules under game/ — and turns their events into pictures
 // (render/stage.js) and voice (audio/voice.js).
 import { ELEMENTS, element } from './kit/elements.js'
-import { createNoteMap, learn, noteOf, notesOf } from './kit/noteMap.js'
+import { createNoteMap, learn, noteOf, notesOf, remember } from './kit/noteMap.js'
 import { createMidiInput, bluetoothPairing } from './midi/input.js'
 import { isCrosstalk } from './midi/crosstalk.js'
 import { CHALLENGES } from './game/challenges.js'
@@ -15,7 +15,7 @@ import { unlockAudio } from './audio/context.js'
 import { createVoice } from './audio/voice.js'
 import { playDrum } from './audio/drums.js'
 import { playChime } from './audio/chime.js'
-import { loadProgress, saveProgress, withStars, loadLearntNotes, saveLearntNotes } from './store/progress.js'
+import { loadProgress, saveProgress, withStars, loadLearntNotes, saveLearntNotes, loadStruckNotes, saveStruckNotes } from './store/progress.js'
 import { UI, NAMES, LINES, PRAISES, levelTitle } from './locale/fr.js'
 
 // In free play, a character says its name again once it has been left alone
@@ -36,6 +36,7 @@ const stage = createStage($('stage'), { onTap: tap })
 let progress = loadProgress()
 let learnt = loadLearntNotes()
 let noteMap = createNoteMap(learnt)
+let struck = loadStruckNotes()
 // What is being played: { level, challenge, state, locked, instruction }.
 // `challenge` is the level's rules (game/challenges.js), absent in free play;
 // `locked` while a cheer, a demonstration or a result is on, when hits are not
@@ -91,7 +92,7 @@ async function hold(show) {
 // Sounds an element: the module does, with the sound the pad has, or the page
 // when there is none.
 function sound(id) {
-  if (!midi.play(noteOf(learnt, id))) playDrum(id)
+  if (!midi.play(noteOf(noteMap, struck, id))) playDrum(id)
 }
 
 async function soundOut(id) {
@@ -148,11 +149,19 @@ function setLearnt(next) {
   noteMap = createNoteMap(learnt)
 }
 
+// Keeps the note a pad sends, for the game to sound it the same.
+function setStruck(note, id) {
+  if (noteOf(noteMap, struck, id) === note) return
+  struck = remember(struck, note)
+  saveStruckNotes(struck)
+}
+
 function onMidi(event, at) {
   if (event.type !== 'hit') return
   kit.lastHeard = event
   if (kit.learning) {
     setLearnt(learn(learnt, event.note, kit.learning))
+    setStruck(event.note, kit.learning)
     kit.learning = null
     renderKit()
     return
@@ -164,6 +173,7 @@ function onMidi(event, at) {
   const echo = isCrosstalk(kit.lastHit, heard)
   if (!echo) {
     kit.lastHit = heard
+    setStruck(event.note, id)
     return hit(id, event.velocity)
   }
   // Free play shows every pad that moved, but only the one struck says its
