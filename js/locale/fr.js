@@ -68,6 +68,8 @@ export const UI = {
     'score-2': 'La partition qui trotte',
     'score-3': 'La partition des grands',
   },
+  listening: 'Écoute d’abord…',
+  counting: 'Tchik compte : 1, 2, 3, 4…',
   players: {
     nameless: 'Qui joue ?',
     first: 'Joueur 1',
@@ -153,7 +155,8 @@ export const LINES = {
   'praise-2': { text: 'Super !', mood: 'excited' },
   'praise-3': { text: 'Oui, c’est ça !', mood: 'excited' },
   'praise-4': { text: 'Génial !', mood: 'excited' },
-  'go-on': { text: 'Pour continuer, tape sur Boom !', say: 'Pour continuer, tapp sur Boum !', mood: 'happy' },
+  'count-in': { text: 'Laisse Tchik compter jusqu’à quatre, et après, c’est à toi !', mood: 'happy' },
+  'go-on': { text: 'Tape sur Boom pour continuer, ou sur Tak pour rejouer !', say: 'Tapp sur Boum pour continuer, ou sur Tak pour rejouer !', mood: 'happy' },
   'stars-1': { text: 'Une étoile ! Tu as joué jusqu’au bout !', mood: 'happy' },
   'stars-2': { text: 'Deux étoiles ! Bravo !', mood: 'excited' },
   'stars-3': { text: 'Trois étoiles ! C’est parfait !', mood: 'excited' },

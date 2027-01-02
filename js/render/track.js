@@ -5,6 +5,7 @@
 // and late to its right. Or, without any pulse, a single note to read.
 import { element } from '../kit/elements.js'
 import { character, n } from './cast.js'
+import { COUNT_IN } from '../game/beat.js'
 import { animate, isCalm } from './motion.js'
 import { TOP, BOTTOM, GAP, CLEF, barline, clef, engrave, head, lines, signature, staffY } from './staff.js'
 
@@ -17,9 +18,16 @@ const MARGIN = 40
 // How high above the first path the walker stands, and hops.
 const STAND = 34
 const HOP = 26
+// Before the bar, a step for each beat counted in: the walker comes from there,
+// and its first step on the bar is when to play.
+const STEP = 44
+const COUNT_GAP = 8
+const COUNT_WIDTH = COUNT_IN * STEP + COUNT_GAP
 // On the staff, over the stems.
 const STAFF_STAND = 36
 const STAFF_HEIGHT = BOTTOM + 42
+// Where the page that lights up under it starts.
+const PAGE_TOP = STAFF_STAND + STAND - 12
 // The grid is looked at, then everyone goes to their place on the staff.
 const GLIDE = { delay: 1400, duration: 1500, easing: 'ease-in-out', fill: 'both' }
 
@@ -40,7 +48,7 @@ const placed = ({ beat, element: id }, x, y, drawn) => `<g data-note="${id}-${be
 export function createTrack(root) {
   let svg, walker, tunnel, x, y, stand, drawNote
 
-  const walkerAt = (beat, up = 0) => `translate(${x(beat)}px, ${stand - up}px)`
+  const walkerAt = (at, up = 0) => `translate(${at}px, ${stand - up}px)`
   const draw = (layer, markup) => svg.querySelector(layer).insertAdjacentHTML('beforeend', markup)
   const noteAt = (id, beat) => svg.querySelector(`[data-note="${id}-${beat}"]`)
 
@@ -52,6 +60,9 @@ export function createTrack(root) {
     walker = svg.querySelector('.track-walker')
     tunnel = svg.querySelector('.track-tunnel')
   }
+
+  const counting = (y) =>
+    Array.from({ length: COUNT_IN }, (_, i) => `<g class="track-count" transform="translate(${x(i - COUNT_IN)},${y})"><circle r="18"/><text y="8">${i + 1}</text></g>`).join('')
 
   // One every four beats, and one at the end.
   const barlines = (beats) => Array.from({ length: beats / 4 }, (_, i) => barline(i === beats / 4 - 1 ? WIDTH - 2 : x(i * 4 + 3.5))).join('')
@@ -77,26 +88,28 @@ export function createTrack(root) {
       const step = (WIDTH - MARGIN - left) / beats
       const height = staff ? STAFF_HEIGHT : GROUND + (elements.length - 1) * ROW + 26
       const glides = staff === 'glide' && !isCalm()
-      x = (beat) => n(left + (beat + 0.5) * step)
+      x = (beat) => n(beat <= -1 ? (beat + 0.5) * STEP - COUNT_GAP : left + (beat + 0.5) * step)
       y = staff ? staffY : (id) => pathY(elements, id)
       stand = staff ? STAFF_STAND : GROUND - STAND
       const stone = ({ beat, element: id }) => `<circle class="track-stone" r="${n(Math.min(Number.isInteger(beat) ? 15 : 11, step * 0.34))}" stroke="${element(id).color}"/>`
       drawNote = (note) => placed(note, x, y, staff ? head(note.element) : stone(note))
 
       const grid = staff && !glides ? '' : `<g class="track-grid">${paths(elements, beats, x)}</g>`
-      const written = staff ? `<g class="staff-lines">${lines(WIDTH)}${barlines(beats)}${clef}${signature}</g><g class="staff-stems">${engrave(notes, beats, x)}</g>` : ''
+      const page = `<rect class="staff-page" x="2" y="${PAGE_TOP}" width="${WIDTH - 4}" height="${height - PAGE_TOP - 2}" rx="18"/>`
+      const written = staff ? `${page}<g class="staff-lines">${lines(WIDTH)}${barlines(beats)}${clef}${signature}</g><g class="staff-stems">${engrave(notes, beats, x)}</g>` : ''
       const arch = quiet && { left: x(quiet[0] - 0.5), right: x(quiet[1] - 0.5) }
       show(
         staff ? `track-staff${black ? ' staff-black' : ''}` : '',
-        `0 0 ${WIDTH} ${height}`,
-        grid +
+        `${-COUNT_WIDTH} 0 ${COUNT_WIDTH + WIDTH} ${height}`,
+        counting(stand + STAND) +
+          grid +
           written +
           `<g class="track-stones">${staff || !heard ? notes.map(drawNote).join('') : ''}</g>` +
           `<g class="track-marks"></g>` +
           `<g class="track-walker char">${character(walkerId, 0.42)}</g>` +
           (arch ? `<path class="track-tunnel" d="M${arch.left} ${height - 2}V12Q${arch.left} -20 ${arch.left + 32} -20H${arch.right - 32}Q${arch.right} -20 ${arch.right} 12V${height - 2}Z"/>` : ''),
       )
-      walker.style.transform = walkerAt(0)
+      walker.style.transform = walkerAt(x(heard ? 0 : -COUNT_IN))
       if (glides) glide(elements)
     },
     // A single note on a short staff; `black`, its colour does not say whose it is.
@@ -116,19 +129,22 @@ export function createTrack(root) {
       if (!written) return draw('.track-stones', drawNote(note))
       animate(written.firstChild, [{ transform: 'scale(1.7)' }, { transform: 'none' }], 350)
     },
-    // The child's turn: the path lights up.
+    // The child's turn: the bar lights up.
     open: () => svg.classList.add('track-open'),
     // Out of the tunnel: what was hit inside is seen.
     leaveTunnel: () => tunnel.classList.add('track-left'),
     // The walker is on beat `from`, and lands on `to` when the next one sounds.
+    // Before the bar, the step it is on is counted.
     hop(from, to, ms) {
-      walker.style.transform = walkerAt(to)
+      if (from < 0) svg.querySelectorAll('.track-count')[COUNT_IN + from].classList.add('track-counted')
+      const [start, end] = [x(from), x(to)]
+      walker.style.transform = walkerAt(end)
       if (isCalm()) return
       walker.animate(
         [
-          { transform: walkerAt(from), easing: 'ease-out' },
-          { transform: walkerAt((from + to) / 2, HOP), easing: 'ease-in' },
-          { transform: walkerAt(to) },
+          { transform: walkerAt(start), easing: 'ease-out' },
+          { transform: walkerAt((start + end) / 2, HOP), easing: 'ease-in' },
+          { transform: walkerAt(end) },
         ],
         { duration: ms },
       )

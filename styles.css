@@ -456,12 +456,12 @@ button {
 }
 
 .track {
-  width: min(720px, 100%);
+  width: min(904px, 100%);
 }
 
 /* A staff is read from the stool: as large as it goes. */
 .track-staff {
-  width: min(900px, 100%);
+  width: min(1130px, 100%);
 }
 
 .track-lone {
@@ -478,10 +478,36 @@ button {
   fill: var(--floor);
 }
 
-.track-open .track-path {
+.staff-page {
+  fill: none;
+}
+
+.track-open .track-path,
+.track-open .staff-page {
   fill: var(--card);
   stroke: var(--ink);
   stroke-width: 3;
+}
+
+.track-count circle {
+  fill: var(--floor);
+}
+
+.track-count text {
+  fill: var(--quiet);
+  font-size: 24px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.track-counted circle {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.track-counted text {
+  fill: var(--ink);
 }
 
 .track-beat {
@@ -660,7 +686,7 @@ button {
 }
 
 /* Who to hit to go on, as much as where to touch. */
-.result-buttons .round-go {
+.result-buttons .choice {
   display: flex;
   justify-content: center;
   gap: 8px;
@@ -669,7 +695,7 @@ button {
   border-radius: 42px;
 }
 
-.result-buttons .char {
+.result-buttons .round-go .char {
   animation: bounce 1.1s ease-in-out infinite;
 }
 
@@ -830,7 +856,7 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .stage .char.shown .body,
   .stage .char.shown .rays,
-  .result-buttons .char,
+  .result-buttons .round-go .char,
   .result-stars .star-on {
     animation: none;
   }
