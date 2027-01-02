@@ -10,6 +10,7 @@
 //   asleep   an element not met yet was hit (`element`): it has nothing to say
 //   hint     enough misses that the target is now shown
 //   done     the last one was found: `stars`, `firstTries` out of `questions`
+import { CROSSTALK_MS } from '../midi/crosstalk.js'
 import { starsFor } from './stars.js'
 
 // Misses on one question before the target is pointed out.
@@ -42,7 +43,7 @@ function shuffle(list, random) {
 
 export function create({ elements, questions, random }) {
   const targets = drawTargets(elements, questions, random)
-  // `missed`: the last wrong hit, as { element, at }.
+  // `missed`: the last wrong hit, as { element, velocity, at }.
   const state = { elements, targets, index: 0, tries: 0, firstTries: 0, missed: null }
   return { state, events: [{ type: 'ask', target: targets[0] }] }
 }
@@ -63,10 +64,12 @@ export function hit(state, element, velocity, at) {
     const hinted = tries >= HINT_AFTER
     const events = [state.elements.includes(element) ? { type: 'wrong', element, hinted } : { type: 'asleep', element }]
     if (hinted) events.push({ type: 'hint', target })
-    return { state: { ...state, tries, missed: { element, at } }, events }
+    return { state: { ...state, tries, missed: { element, velocity, at } }, events }
   }
 
-  const firstTry = state.tries === 0
+  // A single miss that was only this hit shaking a neighbour, reported first, is
+  // no miss: the reverse of the echo that midi/crosstalk.js holds back.
+  const firstTry = state.tries === 0 || (state.tries === 1 && at - state.missed?.at < CROSSTALK_MS && state.missed.velocity < velocity)
   const next = { ...state, index: state.index + 1, firstTries: state.firstTries + (firstTry ? 1 : 0), tries: 0 }
   const upcoming = progress(next)
   const after =

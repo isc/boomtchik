@@ -79,6 +79,7 @@ const pairBluetooth = bluetoothPairing()
 const midi = createMidiInput({
   onEvent: onMidi,
   onChange(names) {
+    if (String(names) !== String(kit.names)) noteLink('kit', { names })
     kit.names = names
     renderKit()
   },
@@ -88,6 +89,11 @@ const journal = createJournal({
   address: pairBluetooth ? NOTEBOOK : null,
   about: () => ({ player: playing(players), kit: kit.names, midi: kit.status, learnt, stars: progress.stars }),
 })
+
+// In the notebook: the kit or the sound that comes or goes during a challenge,
+// for a silence not to be taken for a child who stopped. Not once it is over: a
+// kit switched off for the night is no session.
+const noteLink = (type, data) => game && !game.quietSince && journal.note(type, data)
 
 // ---------- Voice and bubble ----------
 
@@ -527,9 +533,10 @@ function renderDots(shown) {
 // Sound and MIDI both wait for a gesture; the first card tapped is it.
 let started = false
 function firstGesture() {
-  unlockAudio()
+  const context = unlockAudio()
   if (started) return
   started = true
+  context?.addEventListener('statechange', () => noteLink('sound', { state: context.state }))
   // After this tap's own line has been asked for, so that it loads first.
   setTimeout(() => voice.preload(Object.keys(LINES)))
   connectKit()
