@@ -1,29 +1,28 @@
 import { describe, it, expect } from 'vitest'
-import { createJournal, cleanAddress, GAP_MS, KEEP } from '../public/js/store/journal.js'
+import { createJournal, GAP_MS, KEEP } from '../public/js/store/journal.js'
 
-function setUp({ linked = true, taken = true } = {}) {
-  const kept = new Map(linked ? [['boomtchik:notebook', '"home.test/notes"']] : [])
+function setUp({ address = 'https://home.test/notes', taken = true } = {}) {
+  const kept = new Map()
   const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) }
-  const world = { at: 1_000_000, taken, sent: [], answers: true, storage }
+  const world = { at: 1_000_000, taken, sent: [] }
   world.open = () =>
     createJournal({
+      address,
       about: () => ({ kit: ['TD-02'] }),
       now: () => world.at,
       send: async (address, batch) => world.taken && world.sent.push({ address, ...batch }) > 0,
-      check: async () => world.answers,
       storage,
     })
   return world
 }
 
 describe('the notebook', () => {
-  it('notes and sends nothing until it is given an address', async () => {
-    const world = setUp({ linked: false })
+  it('notes and sends nothing without an address', async () => {
+    const world = setUp({ address: null })
     const journal = world.open()
     journal.note('start')
     await journal.flush()
     expect(world.sent).toEqual([])
-    expect(journal.isOn()).toBe(false)
   })
 
   it('sends what was noted, part after part of one session', async () => {
@@ -35,7 +34,7 @@ describe('the notebook', () => {
     await journal.flush()
     await journal.flush()
     expect(world.sent).toMatchObject([
-      { address: 'home.test/notes', part: 0, about: { kit: ['TD-02'] }, notes: [[1_000_000, 'start', { level: 'march-1' }]] },
+      { address: 'https://home.test/notes', part: 0, about: { kit: ['TD-02'] }, notes: [[1_000_000, 'start', { level: 'march-1' }]] },
       { part: 1, notes: [[1_000_000, 'leave', {}]] },
     ])
     expect(world.sent[0].session).toBe(world.sent[1].session)
@@ -72,22 +71,5 @@ describe('the notebook', () => {
     world.taken = true
     await journal.flush()
     expect(world.sent.map((batch) => batch.notes[0][1])).toEqual(['second', 'third'])
-  })
-
-  it('is turned on by an address that answers, and off by none', async () => {
-    const world = setUp({ linked: false })
-    const journal = world.open()
-    world.answers = false
-    expect(await journal.link('home.test/typo')).toBe(false)
-    expect(journal.isOn()).toBe(false)
-    world.answers = true
-    expect(await journal.link(' Https://Home.test/Notes ')).toBe(true)
-    expect(world.open().isOn()).toBe(true)
-    await journal.link('')
-    expect(world.open().isOn()).toBe(false)
-  })
-
-  it('takes an address the way it gets typed', () => {
-    expect(cleanAddress(' https://Home.test/abc 23')).toBe('home.test/abc23')
   })
 })

@@ -58,11 +58,11 @@ A static site with no build step: everything the browser loads is in
 | `docs/` | The design document and the identity mockups |
 
 Nothing leaves the device: progress is kept in `localStorage`, and there is no
-account and no analytics. One exception, off until a grown-up turns it on in the
-settings: the practice notebook (`public/js/store/journal.js`) sends what is asked
-and hit to an address of their own, to follow progress and tune the game. Any
-server that answers a GET and takes a JSON POST will do; `npm run digest` sums up
-what it received.
+account and no analytics. One exception: the iOS app, which only its maker's
+family has, sends what is asked and hit to their own home, to tune the game
+(`NOTEBOOK` in `public/js/main.js`, `store/journal.js`). That has to become a
+choice before the app goes to anyone else. `npm run digest` sums up what was
+received.
 
 ## Tests
 

@@ -63,13 +63,14 @@ async function play(level, clumsy) {
     ({ clumsy, stars }) => {
       window.robot = { clumsy }
       localStorage.setItem('boomtchik:progress', JSON.stringify({ stars }))
-      localStorage.setItem('boomtchik:notebook', '"notebook.test"')
+      // As in the iOS app, which sends the notebook.
+      window.__boomtchikMIDI = { pairBluetooth() {} }
     },
     { clumsy, stars: Object.fromEntries(LEVELS.slice(0, LEVELS.indexOf(level)).map(({ id }) => [id, 1])) },
   )
   await page.route('**/js/store/journal.js', (route) => route.fulfill({ contentType: 'text/javascript', body: player }))
   let noted = ''
-  await page.route('https://notebook.test/', (route) => {
+  await page.route('https://shablagoo.online/**', (route) => {
     noted += route.request().postData()
     return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' } })
   })

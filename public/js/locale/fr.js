@@ -79,11 +79,6 @@ export const UI = {
     waiting: 'Tape sur le pad…',
     notes: 'notes',
   },
-  notebook: {
-    off: 'Éteint : rien ne quitte cet appareil.',
-    on: 'Allumé : chaque séance est envoyée à l’adresse donnée.',
-    failed: 'Cette adresse ne répond pas. Vérifie-la, ainsi que le réseau.',
-  },
 }
 
 const band = new Intl.ListFormat('fr', { type: 'conjunction' })

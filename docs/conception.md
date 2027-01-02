@@ -430,10 +430,10 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
 - **Illustrations, sons, voix, niveaux : CC BY-SA 4.0** — réutilisables, à condition de
   citer et de repartager à l'identique. Le **nom « Boomtchik » et les personnages comme
   marque** ne sont pas concédés.
-- **Aucune donnée d'enfant** dans le dépôt, et rien ne quitte l'appareil par défaut. Pas de
-  compte. Une exception, éteinte tant qu'un adulte ne l'allume pas dans les réglages : le
-  **carnet de séance** envoie ce qui est demandé et frappé à une adresse à lui, pour suivre
-  les progrès et régler le jeu sur ce qui se passe vraiment (2 janvier 2027).
+- **Aucune donnée d'enfant** dans le dépôt, et rien ne quitte l'appareil. Pas de compte. Une
+  exception : l'appli iOS, que seule la famille du premier joueur a, envoie chez elle
+  son **carnet de séance**, ce qui est demandé et frappé, pour régler le jeu sur ce qui se
+  passe vraiment (2 janvier 2027). À remplacer par un choix avant de la donner à d'autres.
 
 ## 11. Les étapes
 

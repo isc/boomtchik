@@ -34,8 +34,8 @@ before adding a world or changing how the game speaks to the child.
   the device. The lines speak to a girl, a boy or a grown-up alike: nothing that
   agrees with who plays.
 - **The practice notebook** (`store/journal.js`) notes every event shown and
-  every hit, and sends them to an address a grown-up gives in the settings; off
-  without one. `npm run digest -- <folder>` sums up what was received. What a
+  every hit. The iOS app sends them to the maker's home; a browser sends
+  nothing. `npm run digest -- <folder>` sums up what was received. What a
   notebook says is personal data: none of it in this repository, commit messages
   included.
 - **The iOS app (`ios/`) loads the site**, and stands in for the two things
