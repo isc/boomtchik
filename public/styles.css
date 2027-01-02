@@ -82,7 +82,8 @@ button {
   box-shadow: 3px 4px 0 var(--ink);
 }
 
-.round:active {
+.round:active,
+.who:active {
   transform: translate(2px, 3px);
   box-shadow: 1px 1px 0 var(--ink);
 }
@@ -163,6 +164,29 @@ button {
   margin: 4px 0 0;
   font-size: 18px;
   color: var(--quiet);
+}
+
+/* Who plays, and whose turn it may be. */
+.who {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 2px 18px 2px 8px;
+  box-shadow: 3px 4px 0 var(--ink);
+  font-size: 18px;
+}
+
+/* On a phone, the face is enough. */
+@media (max-width: 480px) {
+  .who {
+    padding: 2px 6px;
+  }
+
+  .who span {
+    display: none;
+  }
 }
 
 .cards {
@@ -602,6 +626,88 @@ button {
 .settings .help,
 .settings small {
   color: var(--quiet);
+}
+
+.notebook {
+  display: flex;
+  gap: 10px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  /* Under 16px, iOS zooms the page in on the field. */
+  font: inherit;
+}
+
+.player-list {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.player-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.player {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 16px;
+  border: var(--line);
+  border-radius: 20px;
+  background: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.player-on {
+  background: var(--gold);
+}
+
+.player-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.player-faces {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: none;
+}
+
+.face svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.face[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--gold);
 }
 
 .pads {

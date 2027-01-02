@@ -3,13 +3,14 @@
 //
 //   npm start            # http://localhost:4780
 //   PORT=8080 npm start
+//
+// The robot (robot.mjs) has one of its own.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = join(fileURLToPath(new URL('..', import.meta.url)), 'public')
-const PORT = Number(process.env.PORT ?? 4780)
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -22,7 +23,7 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 }
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   let path
   try {
     path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
@@ -38,4 +39,11 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end('Not found')
   }
-}).listen(PORT, () => console.log(`Boomtchik: http://localhost:${PORT}`))
+})
+
+// Resolves to the address it is served at; port 0 is any that is free.
+export const serve = (port) => new Promise((resolve) => server.listen(port, () => resolve(`http://localhost:${server.address().port}`)))
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  console.log(`Boomtchik: ${await serve(Number(process.env.PORT ?? 4780))}`)
+}

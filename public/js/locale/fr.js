@@ -56,6 +56,13 @@ export const UI = {
     'ladder-2': 'L’échelle : plus lentement',
     'ladder-3': 'L’échelle de Boom et Tak',
   },
+  players: {
+    nameless: 'Qui joue ?',
+    first: 'Joueur 1',
+    edit: 'Modifier',
+    remove: 'Retirer ce joueur',
+    removeForGood: 'Ses étoiles seront perdues. Retirer quand même ?',
+  },
   worlds: ['Qui est qui ?', 'Le battement'],
   kit: {
     none: 'Aucune batterie détectée. Branche-la en USB ou en Bluetooth, puis touche « Chercher ».',
@@ -71,6 +78,11 @@ export const UI = {
     learn: 'Apprendre',
     waiting: 'Tape sur le pad…',
     notes: 'notes',
+  },
+  notebook: {
+    off: 'Éteint : rien ne quitte cet appareil.',
+    on: 'Allumé : chaque séance est envoyée à l’adresse donnée.',
+    failed: 'Cette adresse ne répond pas. Vérifie-la, ainsi que le réseau.',
   },
 }
 
@@ -115,7 +127,7 @@ export const LINES = {
   'praise-2': { text: 'Super !', mood: 'excited' },
   'praise-3': { text: 'Oui, c’est ça !', mood: 'excited' },
   'praise-4': { text: 'Génial !', mood: 'excited' },
-  'stars-1': { text: 'Une étoile ! Tu es allé jusqu’au bout.', mood: 'happy' },
+  'stars-1': { text: 'Une étoile ! Tu as joué jusqu’au bout !', mood: 'happy' },
   'stars-2': { text: 'Deux étoiles ! Bravo !', mood: 'excited' },
   'stars-3': { text: 'Trois étoiles ! C’est parfait !', mood: 'excited' },
 }
@@ -131,7 +143,7 @@ for (const e of DRUMS.map(element)) {
   LINES[`soft-${e.id}`] = about(e, 'happy', (n, name) => `Réveille ${n}, ${name}, tout doucement !`)
   LINES[`march-${e.id}`] = about(e, 'happy', (n) => `Marche avec Tchik : un coup sur ${n} à chaque pas !`)
   LINES[`echo-${e.id}`] = about(e, 'happy', (n) => `Écoute bien ${n}, puis réponds-lui pareil !`)
-  LINES[`tunnel-${e.id}`] = about(e, 'happy', (n) => `Attention, un tunnel ! Continue tout seul sur ${n} !`)
+  LINES[`tunnel-${e.id}`] = about(e, 'happy', (n) => `Attention, un tunnel ! Continue sans Tchik, sur ${n} !`)
   LINES[`loud-${e.id}`] = about(e, 'excited', (n, name) => `Tape très fort sur ${n}, ${name} !`)
 }
 

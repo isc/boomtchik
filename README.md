@@ -58,12 +58,17 @@ A static site with no build step: everything the browser loads is in
 | `docs/` | The design document and the identity mockups |
 
 Nothing leaves the device: progress is kept in `localStorage`, and there is no
-account and no analytics.
+account and no analytics. One exception, off until a grown-up turns it on in the
+settings: the practice notebook (`public/js/store/journal.js`) sends what is asked
+and hit to an address of their own, to follow progress and tune the game. Any
+server that answers a GET and takes a JSON POST will do; `npm run digest` sums up
+what it received.
 
 ## Tests
 
 ```bash
-npm test
+npm test         # the rules
+npm run robot    # every challenge played to its end, in WebKit (npx playwright install webkit, once)
 ```
 
 ## The voice

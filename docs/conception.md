@@ -257,7 +257,9 @@ Breaks et roulements, croches au charleston, 3/4, doubles croches, premiers morc
 - **Réécouter.** Le module accepte les notes qu'on lui envoie : l'appli peut **rejouer
   ce que l'enfant vient de jouer, sur la vraie batterie**. « Écoute ton concert » est
   une récompense, et un outil pour le parent.
-- **Jouer à deux.** Un profil par joueur, parent compris. Plus tard : un mode « à toi, à
+- **Jouer à deux.** Un profil par joueur, parent compris : un prénom, un personnage de la
+  bande pour visage, ses étoiles. À plusieurs, l'appli demande « Qui joue ? » en s'ouvrant. Ce
+  que l'appli sait de la batterie vaut pour tous. Plus tard : un mode « à toi, à
   moi » où l'on se répond.
 
 ## 5. La notation, fixée une fois pour toutes
@@ -428,8 +430,10 @@ Derrière un appui long (hors de portée d'un enfant pressé) :
 - **Illustrations, sons, voix, niveaux : CC BY-SA 4.0** — réutilisables, à condition de
   citer et de repartager à l'identique. Le **nom « Boomtchik » et les personnages comme
   marque** ne sont pas concédés.
-- **Aucune donnée d'enfant** dans le dépôt ni hors de l'appareil. Pas de compte dans la
-  première version.
+- **Aucune donnée d'enfant** dans le dépôt, et rien ne quitte l'appareil par défaut. Pas de
+  compte. Une exception, éteinte tant qu'un adulte ne l'allume pas dans les réglages : le
+  **carnet de séance** envoie ce qui est demandé et frappé à une adresse à lui, pour suivre
+  les progrès et régler le jeu sur ce qui se passe vraiment (2 janvier 2027).
 
 ## 11. Les étapes
 

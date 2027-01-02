@@ -37,6 +37,8 @@ import { starsFor } from './stars.js'
 
 // Who walks the pulse.
 export const PULSE = 'hihat'
+// Beats it counts in before a round.
+export const COUNT_IN = 4
 
 // A round with less than this in time is played again, once, with EASE more
 // room round each beat; where the tempo follows the child, it goes one step

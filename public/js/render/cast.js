@@ -89,6 +89,10 @@ function star(filled, size) {
 // `count` stars out of three, the first ones gold.
 export const stars = (count, size) => [1, 2, 3].map((i) => star(i <= count, size)).join('')
 
+// One of the band alone, `size` pixels wide: a player's face.
+export const portrait = (id, size) =>
+  `<svg viewBox="-30 -30 60 60" width="${size}" height="${size}" aria-hidden="true"><g class="char">${character(id, 24 / reach(element(id)))}</g></svg>`
+
 // A few of the band, small and all the same size, in rows of four at most:
 // what a menu card shows.
 export function lineup(ids) {

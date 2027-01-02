@@ -9,9 +9,12 @@
     "start": "node scripts/serve.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "voice": "node scripts/generate-voice.mjs"
+    "voice": "node scripts/generate-voice.mjs",
+    "robot": "node scripts/robot.mjs",
+    "digest": "node scripts/digest.mjs"
   },
   "devDependencies": {
+    "playwright": "^1.63.0",
     "vitest": "^4.0.16"
   }
 }

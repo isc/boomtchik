@@ -30,6 +30,14 @@ before adding a world or changing how the game speaks to the child.
   owns no rule: if a branch there decides who is right, it belongs in `game/`.
 - **The stage only draws** (`render/stage.js`): the page tells it what
   happened.
+- **Stars belong to a player** (`store/players.js`), what is known of the kit to
+  the device. The lines speak to a girl, a boy or a grown-up alike: nothing that
+  agrees with who plays.
+- **The practice notebook** (`store/journal.js`) notes every event shown and
+  every hit, and sends them to an address a grown-up gives in the settings; off
+  without one. `npm run digest -- <folder>` sums up what was received. What a
+  notebook says is personal data: none of it in this repository, commit messages
+  included.
 - **The iOS app (`ios/`) loads the site**, and stands in for the two things
   WebKit lacks with injected scripts — Web MIDI, the wake lock — tested in
   `test/` like any rule. The game knows one thing about it, `bluetoothPairing`
@@ -82,5 +90,10 @@ navigator.requestMIDIAccess = async () => ({ inputs: new Map([['1', input]]), on
 // then: input.onmidimessage({ data: Uint8Array.from([0x99, 38, 100]), timeStamp: performance.now() })
 ```
 
-Use the Playwright CLI with a session name of your own (`playwright-cli
+`npm run robot` plays every challenge to its end in WebKit, once well and once
+clumsily, in a minute or two (`npm run robot -- duo-1` for that one), and leaves
+pictures in `tmp/robot/`. Run it after touching the game. A challenge with events
+of a new kind has to be taught to the robot's hands, `scripts/robot/player.js`.
+
+Otherwise, use the Playwright CLI with a session name of your own (`playwright-cli
 -s=<name> …`), opened from a throwaway directory.
