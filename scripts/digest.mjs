@@ -102,6 +102,9 @@ export function sumUp({ level, from, to, notes, done }) {
   tell('taken for crosstalk', count(hits.filter((hit) => hit.echo).map((hit) => hit.element)))
   tell('notes of no element', count(hits.filter((hit) => !hit.element).map((hit) => hit.note)))
   tell('hit while the game was not listening', hits.some((hit) => hit.locked) ? [hits.filter((hit) => hit.locked).length] : [])
+  const became = (type, say) => notes.filter(([, each]) => each === type).map(([at, , data]) => `${say(data)} at ${seconds(at - from)}`)
+  tell('kit', became('kit', ({ names }) => names.join(' + ') || 'GONE'))
+  tell('sound', became('sound', ({ state }) => state))
   tell('ERRORS', notes.filter(([, type]) => type === 'error').map(([, , data]) => `${data.message} (${data.at ?? 'promise'})`))
   return lines.join('\n')
 }

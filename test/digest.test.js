@@ -41,4 +41,11 @@ describe('the digest', () => {
     ])
     expect(sumUp(game)).toMatch(/LEFT BEFORE THE END[^]*snare → kick ×1[^]*90 to 90[^]*ERRORS: Oops/)
   })
+
+  it('says when the kit or the sound went away', () => {
+    const [game] = gamesOf([
+      batch(0, [0, 'start', { level: 'find-1' }], [1000, 'kit', { names: ['TD-02'] }], [5000, 'sound', { state: 'interrupted' }], [6000, 'kit', { names: [] }]),
+    ])
+    expect(sumUp(game)).toMatch(/kit: TD-02 at 1 s, GONE at 6 s\n.*sound: interrupted at 5 s/)
+  })
 })
