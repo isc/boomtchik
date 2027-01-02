@@ -25,6 +25,8 @@ export const ELEMENT_IDS = ELEMENTS.map((e) => e.id)
 const BY_ID = new Map(ELEMENTS.map((e) => [e.id, e]))
 export const element = (id) => BY_ID.get(id)
 
+export const DRUMS = ELEMENTS.filter((e) => e.kind === 'round').map((e) => e.id)
+
 // The order the band is met in: the three a first beat is made of, then the
 // toms, then the cymbals.
 export const GROUPS = [

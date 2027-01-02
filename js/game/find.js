@@ -54,8 +54,9 @@ export function hit(state, element) {
 
   if (element !== target) {
     const tries = state.tries + 1
-    const events = [state.elements.includes(element) ? { type: 'wrong', element, hinted: tries >= HINT_AFTER } : { type: 'asleep', element }]
-    if (tries === HINT_AFTER) events.push({ type: 'hint', target })
+    const hinted = tries >= HINT_AFTER
+    const events = [state.elements.includes(element) ? { type: 'wrong', element, hinted } : { type: 'asleep', element }]
+    if (hinted) events.push({ type: 'hint', target })
     return { state: { ...state, tries }, events }
   }
 
@@ -68,3 +69,10 @@ export function hit(state, element) {
       : { type: 'ask', target: upcoming.target }
   return { state: next, events: [{ type: 'correct', element, firstTry }, after] }
 }
+
+// For the challenges that only put the question another way: their results are
+// these, with each `ask` rewritten.
+export const reask = (rewrite) => ({ state, events }) => ({
+  state,
+  events: events.map((event) => (event.type === 'ask' ? rewrite(event, state) : event)),
+})
