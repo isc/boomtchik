@@ -14,5 +14,8 @@ export const ICONS = {
   force: icon('<circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="15.5" cy="12" r="5.5" fill="currentColor"/>'),
   march: icon('<path d="M4 19h4v-5h5V9h5V4"/>'),
   echo: icon('<path d="M4 10v4M8.5 6.5v11"/><path d="M14 9.5v5M18.5 6.5v11" stroke-dasharray="1 4"/>'),
+  duo: icon('<circle cx="8" cy="12" r="4.5" fill="currentColor"/><circle cx="17" cy="12" r="4.5"/>'),
+  tunnel: icon('<path d="M3.5 19v-6a8.5 8.5 0 0 1 17 0v6z" fill="currentColor"/>'),
+  ladder: icon('<path d="M8 3.5v17M16 3.5v17M8 8h8M8 12.5h8M8 17h8"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
 }

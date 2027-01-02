@@ -1,30 +1,36 @@
-// World 2, "Le battement": an element to hit in time, with a pulse that Tchik
-// walks to. In "Marcher au pas" there is a hit on every beat; in "L'écho" a bar
-// is heard first, then played back without the pulse ever stopping. Both are
-// rounds of one shape (levels.js):
+// World 2, "Le battement": hitting in time, with a pulse that Tchik walks to.
+// Every challenge of it is made of rounds of one shape (levels.js):
 //
-//   element  what to hit
-//   tempo    beats per minute
-//   bar      the rhythm, a character per half beat: `x` is a hit, the last
-//            never is one — the round is over there
+//   says   the voice line that gives the instruction
+//   tempo  beats per minute
+//   bars   the rhythm of each element to hit, a character per half beat: `x` is
+//          a hit, and the last never is one — the round is over there
+//   quiet  the beats the pulse is silent for, [first, one past the last]: a
+//          tunnel the child walks through alone
 //
 // and the level says how far from its beat a hit may fall (`window`, in
-// milliseconds) and whether the bar is heard first (`heard`).
+// milliseconds), whether the bar is heard first (`heard`), and, when the tempo
+// follows the child, by how much it changes after a clean round (`climb`).
 //
 // Pure, like find.js: the time of a hit comes with it (`at`), in milliseconds
 // from the first beat of the bar, and the page calls `end` once the bar has
 // gone by. Events:
 //
-//   round    a round to play: `target`, `tempo`, `beats` the bar lasts,
-//            `notes` the beats to hit, `heard`, and `again` on a second try
-//   struck   a hit, at `beat`, nearest to `note`: `timing` is 'right', 'early',
-//            'late', or 'extra' when that note has been hit already
+//   round    a round to play: `says`, `tempo`, `quiet`, `heard`, as above;
+//            `beats` the bar lasts, `elements` to hit, `notes` as
+//            { beat, element }, and `again` on a second try
+//   struck   a hit, at `beat`, nearest to the element's `note`: `timing` is
+//            'right', 'early', 'late', 'extra' when that note has been hit
+//            already, or 'stray' when it is over half a beat away; `hidden`
+//            in a tunnel, where the child is not told
 //   along    a hit outside the bar: joining in while the pulse counts in
-//   astray   another element was hit (`element`)
+//   astray   an element that is not to be hit was (`element`)
 //   unsteady too little of it was in time, the round comes back: `why` is
 //            'fast', 'slow' or 'missed'
-//   onward   still too little the second time: on to the next all the same
-//   correct  the round came out right enough
+//   onward   still too little, and no second try left: on all the same
+//   correct  the round came out right enough, `elements` hit
+//   tempo    the next round is `faster`, or slower: a step on after a `clean`
+//            one, with its `elements`, or a step back
 //   done     the last round is over: `stars`, and `offset`, how late the hits
 //            fell as a rule, in milliseconds (null without any)
 import { starsFor } from './stars.js'
@@ -33,54 +39,97 @@ import { starsFor } from './stars.js'
 export const PULSE = 'hihat'
 
 // A round with less than this in time is played again, once, with EASE more
-// room round each beat.
+// room round each beat; where the tempo follows the child, it goes one step
+// back instead, and one step on after a round worth three stars.
 export const ENOUGH = 0.5
 export const EASE = 30
-// A second hit this soon after another is the stick bouncing.
+// A second hit on the same element this soon after another is the stick bouncing.
 export const BOUNCE_MS = 80
 
-const notesOf = (bar) => [...bar].flatMap((step, i) => (step === 'x' ? [i / 2] : []))
+const notesOf = ({ bars }) =>
+  Object.entries(bars)
+    .flatMap(([element, bar]) => [...bar].flatMap((step, i) => (step === 'x' ? [{ beat: i / 2, element }] : [])))
+    .sort((a, b) => a.beat - b.beat)
+
+// The beat of the note that is the nearest.
+const nearest = (notes, beat) => notes.map((n) => n.beat).reduce((best, n) => (Math.abs(beat - n) < Math.abs(beat - best) ? n : best), Infinity)
 
 const current = (state) => state.rounds[state.index]
+const tempoOf = (state) => current(state).tempo + state.shift
 
-const roundEvent = (state) => {
-  const { element, tempo, bar } = current(state)
-  return { type: 'round', target: element, tempo, beats: bar.length / 2, notes: notesOf(bar), heard: state.heard, again: state.tries > 0 }
+function roundEvent(state) {
+  const { says, bars, quiet = null } = current(state)
+  return {
+    type: 'round',
+    says,
+    tempo: tempoOf(state),
+    quiet,
+    heard: state.heard,
+    beats: Object.values(bars)[0].length / 2,
+    elements: Object.keys(bars),
+    notes: notesOf(current(state)),
+    again: state.tries > 0,
+  }
 }
 
-// `hits`: those of the round being played, as { at, offset, note, timing }.
-// `offsets`: those of every hit so far that was near a beat of its own. `score`: the share
-// of each round over that was in time, added up.
-export function create({ elements, rounds, window, heard = false }) {
-  const state = { elements, rounds, window, heard, index: 0, tries: 0, hits: [], offsets: [], score: 0 }
+// `shift`: how far the tempo has moved from the one written. `hits`: those of
+// the round being played, as { element, at, note, timing }. `offsets`: those of
+// every hit so far that was near a note of its own. `score`: the share of each
+// round over that was in time, added up.
+export function create({ elements, rounds, window, heard = false, climb = 0 }) {
+  const state = { elements, rounds, window, heard, climb, index: 0, tries: 0, shift: 0, hits: [], offsets: [], score: 0 }
   return { state, events: [roundEvent(state)] }
 }
 
 // `target` is null once the challenge is over.
-export const progress = (state) => ({ index: state.index, total: state.rounds.length, target: current(state)?.element ?? null })
+export const progress = (state) => ({
+  index: state.index,
+  total: state.rounds.length,
+  target: current(state) ? Object.keys(current(state).bars)[0] : null,
+})
 
 // The pulse's character among them: it is seen and heard, though not to be hit.
 export const awake = (state) => state.elements
 
+function timingOf(state, offset, beatMs, taken) {
+  if (Math.abs(offset) > beatMs / 2) return 'stray'
+  if (taken) return 'extra'
+  if (Math.abs(offset) <= state.window + EASE * state.tries) return 'right'
+  return offset < 0 ? 'early' : 'late'
+}
+
+// The elements to hit at once at this time, if several are.
+export function together(state, at) {
+  if (progress(state).target === null) return []
+  const beat = (at * tempoOf(state)) / 60000
+  const near = notesOf(current(state)).filter((n) => Math.abs(n.beat - beat) < 0.5)
+  const elements = near.filter((n) => n.beat === nearest(near, beat)).map((n) => n.element)
+  return elements.length > 1 ? elements : []
+}
+
 export function hit(state, element, velocity, at) {
-  const { target } = progress(state)
-  if (target === null) return { state, events: [] }
-  if (element !== target) return { state, events: [{ type: 'astray', element }] }
+  if (progress(state).target === null) return { state, events: [] }
+  if (!(element in current(state).bars)) return { state, events: [{ type: 'astray', element }] }
 
-  const { tempo, bar } = current(state)
-  const beatMs = 60000 / tempo
+  const beatMs = 60000 / tempoOf(state)
   const beat = at / beatMs
-  const notes = notesOf(bar)
-  if (beat < notes[0] - 0.5 || beat > notes.at(-1) + 0.5) return { state, events: [{ type: 'along', element }] }
-  if (state.hits.length && at - state.hits.at(-1).at < BOUNCE_MS) return { state, events: [] }
+  const notes = notesOf(current(state))
+  if (beat < notes[0].beat - 0.5 || beat > notes.at(-1).beat + 0.5) return { state, events: [{ type: 'along', element }] }
+  const mine = state.hits.filter((h) => h.element === element)
+  if (mine.length && at - mine.at(-1).at < BOUNCE_MS) return { state, events: [] }
 
-  const note = notes.reduce((best, n) => (Math.abs(beat - n) < Math.abs(beat - best) ? n : best))
+  const note = nearest(notes.filter((n) => n.element === element), beat)
   const offset = at - note * beatMs
-  const taken = state.hits.some((h) => h.note === note && h.timing === 'right')
-  const timing = taken ? 'extra' : Math.abs(offset) <= state.window + EASE * state.tries ? 'right' : offset < 0 ? 'early' : 'late'
+  const timing = timingOf(state, offset, beatMs, mine.some((h) => h.note === note && h.timing === 'right'))
+  const { quiet } = current(state)
+  const hidden = Boolean(quiet) && note >= quiet[0] && note < quiet[1]
   return {
-    state: { ...state, hits: [...state.hits, { at, offset, note, timing }], offsets: taken ? state.offsets : [...state.offsets, offset] },
-    events: [{ type: 'struck', element, beat, note, timing }],
+    state: {
+      ...state,
+      hits: [...state.hits, { element, at, note, timing }],
+      offsets: timing === 'extra' || timing === 'stray' ? state.offsets : [...state.offsets, offset],
+    },
+    events: [{ type: 'struck', element, beat, note, timing, hidden }],
   }
 }
 
@@ -92,9 +141,10 @@ export function restart(state) {
 
 // What went wrong most.
 function why(hits, notes) {
-  const late = hits.filter((h) => h.timing === 'late').length
-  const fast = hits.filter((h) => h.timing === 'early' || h.timing === 'extra').length
-  if (notes.length - hits.length > Math.max(late, fast)) return 'missed'
+  const count = (...timings) => hits.filter((h) => timings.includes(h.timing)).length
+  const late = count('late')
+  const fast = count('early', 'extra')
+  if (notes.length - count('right', 'early', 'late') > Math.max(late, fast)) return 'missed'
   return late > fast ? 'slow' : 'fast'
 }
 
@@ -108,18 +158,23 @@ function median(values) {
 export function end(state) {
   const { target, total } = progress(state)
   if (target === null) return { state, events: [] }
-  const notes = notesOf(current(state).bar)
+  const elements = Object.keys(current(state).bars)
+  const notes = notesOf(current(state))
   const ratio = state.hits.filter((h) => h.timing === 'right').length / Math.max(notes.length, state.hits.length)
+  const enough = ratio >= ENOUGH
 
-  if (ratio < ENOUGH && state.tries === 0) {
+  if (!enough && state.tries === 0 && !state.climb) {
     const next = { ...state, tries: 1, hits: [] }
     return { state: next, events: [{ type: 'unsteady', why: why(state.hits, notes) }, roundEvent(next)] }
   }
 
+  const verdict = enough ? { type: 'correct', elements } : { type: 'onward' }
   const next = { ...state, index: state.index + 1, tries: 0, hits: [], score: state.score + ratio }
-  const after =
-    next.index === total
-      ? { type: 'done', stars: starsFor(next.score / total), offset: median(next.offsets) }
-      : roundEvent(next)
-  return { state: next, events: [ratio < ENOUGH ? { type: 'onward' } : { type: 'correct', element: target }, after] }
+  if (next.index === total) {
+    return { state: next, events: [verdict, { type: 'done', stars: starsFor(next.score / total), offset: median(next.offsets) }] }
+  }
+  const clean = starsFor(ratio) === 3
+  const change = clean ? state.climb : enough ? 0 : -state.climb
+  next.shift += change
+  return { state: next, events: [change ? { type: 'tempo', faster: change > 0, clean, elements } : verdict, roundEvent(next)] }
 }

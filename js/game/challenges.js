@@ -8,10 +8,11 @@
 //
 // so the page plays any of them without knowing which. Those played in time
 // put `round` events out, get the time of each hit since the round's first beat
-// (`at`, in milliseconds), and have two more exports (beat.js):
+// (`at`, in milliseconds), and have three more exports (beat.js):
 //
 //   end(state)           → { state, events }, once a round has gone by
 //   restart(state)       → { state, events }, to play the round again from its start
+//   together(state, at)  → the elements to hit at once then, none otherwise
 import * as meet from './meet.js'
 import * as find from './find.js'
 import * as ear from './ear.js'
@@ -19,4 +20,4 @@ import * as repeat from './repeat.js'
 import * as force from './force.js'
 import * as beat from './beat.js'
 
-export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat }
+export const CHALLENGES = { meet, find, ear, repeat, force, march: beat, echo: beat, duo: beat, tunnel: beat, ladder: beat }

@@ -457,8 +457,16 @@ button {
 
 .track-stone {
   fill: #fff;
-  stroke: var(--stone);
   stroke-width: 5;
+}
+
+.track-tunnel {
+  fill: var(--ink);
+  transition: opacity 0.3s;
+}
+
+.track-left {
+  opacity: 0.12;
 }
 
 .track-hit {

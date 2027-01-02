@@ -58,9 +58,9 @@ export function createStage(root, { onTap }) {
     if (char) onTap(char.dataset.el)
   })
 
-  // One class held by at most one character.
-  function only(name, id) {
-    for (const [key, node] of chars) node.classList.toggle(name, key === id)
+  // One class held by these characters and no other.
+  function only(name, ...ids) {
+    for (const [key, node] of chars) node.classList.toggle(name, ids.includes(key))
   }
 
   return {
@@ -69,8 +69,8 @@ export function createStage(root, { onTap }) {
       for (const [key, node] of chars) node.classList.toggle('asleep', !ids.includes(key))
     },
     // The character to hit, shown bouncing: the one introducing itself, or
-    // the one looked for and not found. null for no one.
-    point: (id) => only('shown', id),
+    // the one looked for and not found; several, to hit in turn; or no one.
+    point: (...ids) => only('shown', ...ids),
     // A hit landed on this character.
     react: (id) => animate(chars.get(id).querySelector('.body'), SQUASH, 300),
     // A hit landed on a character that has nothing to say yet.
@@ -102,8 +102,8 @@ export function createStage(root, { onTap }) {
       ).join('')
     },
     reset() {
-      only('shown', null)
-      only('counting', null)
+      only('shown')
+      only('counting')
     },
   }
 }

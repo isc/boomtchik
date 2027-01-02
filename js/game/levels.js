@@ -6,11 +6,13 @@
 // from memory, and by how hard they are hit.
 //
 // World 2, "Le battement" (beat.js): walking in step, with the sticks then with
-// the foot, and giving a bar back, in whole beats then with halves. The tempo is
+// the foot; giving a bar back, in whole beats then with halves; two elements in
+// turn, then at once; keeping on through a silence; and a tempo that climbs, or
+// slows down, for as long as the child follows it. The tempo is
 // lively: a slow pulse is harder to a young child than a quick one.
 //
 // `says` is the kind of voice line that gives a level's instruction, where
-// each element has its own (locale/fr.js).
+// each element has its own (locale/fr.js); a round of world 2 names its line whole.
 import { DRUMS, GROUPS, ELEMENT_IDS } from '../kit/elements.js'
 import { PULSE } from './beat.js'
 
@@ -37,59 +39,102 @@ const WHO_IS_WHO = [
   { id: 'repeat-2', type: 'repeat', elements: met(3), lengths: [2, 3, 3, 4, 4] },
 ]
 
-// Eight beats, a hit on each.
-const STEPS = 'x.x.x.x.x.x.x.x.'
+// A hit on every beat, on every other one, and on those in between.
+const steps = (beats) => 'x.'.repeat(beats)
+const EVERY = steps(8)
+const ODD = 'x...'.repeat(4)
+const EVEN = '..x.'.repeat(4)
+
+// One element to hit: `says` is the kind of line that names it.
+const one = (says, element, tempo, bar, more) => ({ says: `${says}-${element}`, tempo, bars: { [element]: bar }, ...more })
+// The pulse silent for `alone` beats, after four and before four more.
+const tunnel = (element, tempo, alone) => one('tunnel', element, tempo, steps(alone + 8), { quiet: [4, 4 + alone] })
 
 const BEAT = [
   {
     id: 'march-1',
     type: 'march',
     window: 150,
-    rounds: [
-      { element: 'snare', tempo: 108, bar: STEPS },
-      { element: 'floor', tempo: 108, bar: STEPS },
-      { element: 'tom1', tempo: 116, bar: STEPS },
-      { element: 'snare', tempo: 124, bar: STEPS },
-    ],
+    rounds: [one('march', 'snare', 108, EVERY), one('march', 'floor', 108, EVERY), one('march', 'tom1', 116, EVERY), one('march', 'snare', 124, EVERY)],
   },
   {
     id: 'march-2',
     type: 'march',
     window: 150,
-    rounds: [
-      { element: 'kick', tempo: 100, bar: STEPS },
-      { element: 'kick', tempo: 108, bar: STEPS },
-      { element: 'kick', tempo: 116, bar: STEPS },
-    ],
+    rounds: [one('march', 'kick', 100, EVERY), one('march', 'kick', 108, EVERY), one('march', 'kick', 116, EVERY)],
   },
   {
     id: 'echo-1',
     type: 'echo',
     window: 150,
-    rounds: [
-      { element: 'snare', tempo: 104, bar: 'x.x.x.x.' },
-      { element: 'snare', tempo: 104, bar: 'x.x.x...' },
-      { element: 'floor', tempo: 104, bar: 'x...x.x.' },
-      { element: 'floor', tempo: 104, bar: 'x.x...x.' },
-    ],
+    heard: true,
+    rounds: [one('echo', 'snare', 104, 'x.x.x.x.'), one('echo', 'snare', 104, 'x.x.x...'), one('echo', 'floor', 104, 'x...x.x.'), one('echo', 'floor', 104, 'x.x...x.')],
   },
   {
     id: 'echo-2',
     type: 'echo',
     window: 120,
+    heard: true,
+    rounds: [one('echo', 'snare', 92, 'x.x.xxx.'), one('echo', 'snare', 92, 'xxx.x.x.'), one('echo', 'tom1', 92, 'x.xxx.x.'), one('echo', 'tom1', 92, 'xxx.xxx.')],
+  },
+  {
+    id: 'duo-1',
+    type: 'duo',
+    window: 150,
+    heard: true,
     rounds: [
-      { element: 'snare', tempo: 92, bar: 'x.x.xxx.' },
-      { element: 'snare', tempo: 92, bar: 'xxx.x.x.' },
-      { element: 'tom1', tempo: 92, bar: 'x.xxx.x.' },
-      { element: 'tom1', tempo: 92, bar: 'xxx.xxx.' },
+      { says: 'turns-hands', tempo: 104, bars: { snare: 'x.x.....x.x.....', floor: '....x.x.....x.x.' } },
+      { says: 'turns-hands', tempo: 104, bars: { snare: ODD, floor: EVEN } },
+      { says: 'turns-foot', tempo: 100, bars: { snare: '....x.x.....x.x.', kick: 'x.x.....x.x.....' } },
+      { says: 'turns-foot', tempo: 100, bars: { snare: EVEN, kick: ODD } },
     ],
   },
-].map((level) => ({
-  ...level,
-  says: level.type,
-  heard: level.type === 'echo',
-  elements: [PULSE, ...new Set(level.rounds.map((round) => round.element))],
-}))
+  {
+    id: 'tunnel-1',
+    type: 'tunnel',
+    window: 150,
+    rounds: [tunnel('snare', 108, 2), tunnel('snare', 108, 4), tunnel('floor', 116, 4), tunnel('kick', 108, 4)],
+  },
+  {
+    id: 'ladder-1',
+    type: 'ladder',
+    window: 120,
+    climb: 8,
+    rounds: Array(6).fill({ says: 'ladder-up', tempo: 100, bars: { snare: EVERY } }),
+  },
+  {
+    id: 'duo-2',
+    type: 'duo',
+    window: 150,
+    heard: true,
+    rounds: [
+      { says: 'both-hands', tempo: 100, bars: { snare: ODD, floor: ODD } },
+      { says: 'both-hands', tempo: 100, bars: { snare: EVERY, floor: EVERY } },
+      { says: 'both-foot', tempo: 100, bars: { snare: ODD, kick: ODD } },
+      { says: 'foot-and-snare', tempo: 100, bars: { snare: EVEN, kick: EVERY } },
+    ],
+  },
+  {
+    id: 'tunnel-2',
+    type: 'tunnel',
+    window: 150,
+    rounds: [tunnel('snare', 112, 6), tunnel('snare', 112, 8), tunnel('kick', 108, 6), tunnel('floor', 120, 8)],
+  },
+  {
+    id: 'ladder-2',
+    type: 'ladder',
+    window: 150,
+    climb: -8,
+    rounds: Array(5).fill({ says: 'ladder-down', tempo: 108, bars: { floor: EVERY } }),
+  },
+  {
+    id: 'ladder-3',
+    type: 'ladder',
+    window: 120,
+    climb: 8,
+    rounds: Array(6).fill({ says: 'ladder-duo', tempo: 92, bars: { snare: EVEN, kick: ODD } }),
+  },
+].map((level) => ({ ...level, elements: [PULSE, ...new Set(level.rounds.flatMap((round) => Object.keys(round.bars)))] }))
 
 export const WORLDS = [WHO_IS_WHO, BEAT]
 export const LEVELS = WORLDS.flat()
