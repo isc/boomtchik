@@ -2,6 +2,7 @@
 // the device, in localStorage; nothing leaves it.
 const KEY = 'boomtchik:progress'
 const NOTES_KEY = 'boomtchik:notes'
+const STRUCK_KEY = 'boomtchik:struck'
 
 // Pure: the progress with `stars` recorded for `id`, never lowering a best.
 export function withStars(progress, id, stars) {
@@ -31,3 +32,7 @@ export const saveProgress = (progress) => write(KEY, progress)
 // The pads learnt on this device: { [note]: elementId } (kit/noteMap.js).
 export const loadLearntNotes = () => read(NOTES_KEY, {})
 export const saveLearntNotes = (learnt) => write(NOTES_KEY, learnt)
+
+// The notes the kit has sent, the latest first (kit/noteMap.js).
+export const loadStruckNotes = () => read(STRUCK_KEY, [])
+export const saveStruckNotes = (struck) => write(STRUCK_KEY, struck)
